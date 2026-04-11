@@ -8,6 +8,7 @@ import {
   BarChart3,
   Settings,
   GraduationCap,
+  Layers,
 } from "lucide-react";
 
 import { NavLink } from "@/components/NavLink";
@@ -26,6 +27,7 @@ import {
 const menuItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { title: "Students", url: "/students", icon: Users },
+  { title: "Batches", url: "/batches", icon: Layers },
   { title: "Attendance", url: "/attendance", icon: CalendarCheck },
   { title: "Fees", url: "/fees", icon: DollarSign },
   { title: "Exams", url: "/exams", icon: FileText },
