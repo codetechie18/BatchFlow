@@ -83,6 +83,15 @@ export function BatchProvider({ children }) {
     return data.students.filter((s) => s.batchId === batchId);
   };
 
+  const updateStudent = (studentId, studentPayload) => {
+    setData((prev) => ({
+      ...prev,
+      students: prev.students.map((s) =>
+        s.id === studentId ? { ...s, ...studentPayload } : s
+      ),
+    }));
+  };
+
   return (
     <BatchContext.Provider
       value={{
@@ -95,6 +104,7 @@ export function BatchProvider({ children }) {
         addStudentToBatch,
         removeStudent,
         getStudentsByBatch,
+        updateStudent,
       }}
     >
       {children}

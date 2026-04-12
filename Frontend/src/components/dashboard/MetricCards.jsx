@@ -1,42 +1,47 @@
 import { Users, CalendarCheck, DollarSign, AlertCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
-const metrics = [
-  {
-    title: "Total Students",
-    value: "2,847",
-    trend: "+12%",
-    trendUp: true,
-    icon: Users,
-    color: "bg-primary/10 text-primary",
-  },
-  {
-    title: "Attendance Rate",
-    value: "94.2%",
-    trend: "+2.1%",
-    trendUp: true,
-    icon: CalendarCheck,
-    color: "bg-success/10 text-success",
-  },
-  {
-    title: "Fees Collected",
-    value: "$184,500",
-    trend: "+8.3%",
-    trendUp: true,
-    icon: DollarSign,
-    color: "bg-info/10 text-info",
-  },
-  {
-    title: "Pending Fees",
-    value: "$23,400",
-    trend: "-3.2%",
-    trendUp: false,
-    icon: AlertCircle,
-    color: "bg-warning/10 text-warning",
-  },
-];
+
+import { useBatches } from "@/features/batches/BatchContext";
 
 export function MetricCards() {
+  const { allStudents } = useBatches();
+  
+  const metrics = [
+    {
+      title: "Total Students",
+      value: allStudents.length.toString(),
+      trend: "+12%",
+      trendUp: true,
+      icon: Users,
+      color: "bg-primary/10 text-primary",
+    },
+    {
+      title: "Attendance Rate",
+      value: "94.2%",
+      trend: "+2.1%",
+      trendUp: true,
+      icon: CalendarCheck,
+      color: "bg-success/10 text-success",
+    },
+    {
+      title: "Fees Collected",
+      value: "$184,500",
+      trend: "+8.3%",
+      trendUp: true,
+      icon: DollarSign,
+      color: "bg-info/10 text-info",
+    },
+    {
+      title: "Pending Fees",
+      value: "$23,400",
+      trend: "-3.2%",
+      trendUp: false,
+      icon: AlertCircle,
+      color: "bg-warning/10 text-warning",
+    },
+  ];
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {metrics.map((m, i) => (

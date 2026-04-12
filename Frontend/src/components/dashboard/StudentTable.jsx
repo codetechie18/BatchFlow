@@ -10,51 +10,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Pencil, Trash2 } from "lucide-react";
-
-const students = [
-  {
-    name: "Emma Wilson",
-    id: "STU-001",
-    course: "Computer Science",
-    attendance: 96,
-    feeStatus: "Paid",
-  },
-  {
-    name: "James Chen",
-    id: "STU-002",
-    course: "Engineering",
-    attendance: 91,
-    feeStatus: "Paid",
-  },
-  {
-    name: "Sarah Miller",
-    id: "STU-003",
-    course: "Arts",
-    attendance: 78,
-    feeStatus: "Pending",
-  },
-  {
-    name: "Michael Brown",
-    id: "STU-004",
-    course: "Commerce",
-    attendance: 88,
-    feeStatus: "Paid",
-  },
-  {
-    name: "Olivia Davis",
-    id: "STU-005",
-    course: "Medical",
-    attendance: 65,
-    feeStatus: "Overdue",
-  },
-  {
-    name: "Liam Johnson",
-    id: "STU-006",
-    course: "Science",
-    attendance: 93,
-    feeStatus: "Paid",
-  },
-];
+import { useBatches } from "@/features/batches/BatchContext";
 
 function StatusBadge({ status }) {
   const variant =
@@ -68,6 +24,8 @@ function StatusBadge({ status }) {
 }
 
 export function StudentTable() {
+  const { allStudents } = useBatches();
+  const recentStudents = allStudents.slice(0, 6);
   return (
     <Card className="border-0 shadow-sm">
       <CardHeader className="pb-2">
@@ -88,7 +46,7 @@ export function StudentTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {students.map((s) => (
+            {recentStudents.map((s) => (
               <TableRow key={s.id} className="hover:bg-muted/50">
                 <TableCell className="font-medium">{s.name}</TableCell>
                 <TableCell className="text-muted-foreground">{s.id}</TableCell>
@@ -103,7 +61,7 @@ export function StudentTable() {
                   </span>
                 </TableCell>
                 <TableCell>
-                  <StatusBadge status={s.feeStatus} />
+                  <StatusBadge status={s.feesStatus || s.feeStatus} />
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">
