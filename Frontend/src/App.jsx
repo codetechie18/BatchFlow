@@ -1,39 +1,44 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
-import Index from "./pages/teacher/Index";
-import Students from "./pages/teacher/Students";
-import Attendance from "./pages/teacher/Attendance";
-import Fees from "./pages/teacher/Fees";
-import Exams from "./pages/teacher/Exams";
-import Announcements from "./pages/teacher/Announcements";
-import Analytics from "./pages/teacher/Analytics";
-import Settings from "./pages/teacher/Settings";
-import Batches from "./pages/teacher/Batches";
-import BatchDetail from "./pages/teacher/BatchDetail";
-import NotFound from "./pages/teacher/NotFound";
+import Index from "./pages/admin/Index";
+import Students from "./pages/admin/Students";
+import Attendance from "./pages/admin/Attendance";
+import Fees from "./pages/admin/Fees";
+import Exams from "./pages/admin/Exams";
+import Announcements from "./pages/admin/Announcements";
+import Analytics from "./pages/admin/Analytics";
+import Settings from "./pages/admin/Settings";
+import Batches from "./pages/admin/Batches";
+import BatchDetail from "./pages/admin/BatchDetail";
+import NotFound from "./pages/admin/NotFound";
+import CoachingProfile from "./pages/admin/CoachingProfile";
 import { BatchProvider } from "@/features/batches/BatchContext";
+import { CoachingProvider } from "@/context/CoachingContext";
 
 const App = () => {
   return (
-    <BatchProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<DashboardLayout />}>
-            <Route path="/" element={<Index />} />
-            <Route path="/students" element={<Students />} />
-            <Route path="/attendance" element={<Attendance />} />
-            <Route path="/fees" element={<Fees />} />
-            <Route path="/exams" element={<Exams />} />
-            <Route path="/announcements" element={<Announcements />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/batches" element={<Batches />} />
-            <Route path="/batches/:id" element={<BatchDetail />} />
-          </Route>
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </BatchProvider>
+    <CoachingProvider>
+      <BatchProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<DashboardLayout />}>
+              <Route path="/"                  element={<Index />} />
+              <Route path="/students"          element={<Students />} />
+              <Route path="/attendance"        element={<Attendance />} />
+              <Route path="/fees"              element={<Fees />} />
+              <Route path="/exams"             element={<Exams />} />
+              <Route path="/announcements"     element={<Announcements />} />
+              <Route path="/analytics"         element={<Analytics />} />
+              <Route path="/settings"          element={<Settings />} />
+              <Route path="/batches"           element={<Batches />} />
+              <Route path="/batches/:id"       element={<BatchDetail />} />
+              <Route path="/coaching-profile"  element={<CoachingProfile />} />
+            </Route>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </BatchProvider>
+    </CoachingProvider>
   );
 };
 
