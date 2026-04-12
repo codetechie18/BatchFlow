@@ -6,8 +6,26 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Save, User, Bell, Shield, Palette } from "lucide-react";
+import { useCoaching } from "@/context/CoachingContext";
+import { useRef } from "react";
 
 const Settings = () => {
+  const { profile, updateProfile } = useCoaching();
+  const fileRef = useRef(null);
+
+  const handleLogoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      updateProfile({ logo: ev.target.result });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const initials = profile.name
+    ? profile.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()
+    : "CP";
   return (
     <div className="max-w-3xl space-y-6">
       <div>
@@ -26,34 +44,67 @@ const Settings = () => {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-4">
-            <Avatar className="h-16 w-16">
-              <AvatarFallback className="bg-primary text-xl font-bold text-primary-foreground">
-                JD
-              </AvatarFallback>
-            </Avatar>
+            {profile.logo ? (
+              <img
+                src={profile.logo}
+                alt="Coaching Logo"
+                className="h-16 w-16 rounded-full object-cover ring-2 ring-primary/20"
+              />
+            ) : (
+              <Avatar className="h-16 w-16">
+                <AvatarFallback className="bg-primary text-xl font-bold text-primary-foreground">
+                  {initials}
+                </AvatarFallback>
+              </Avatar>
+            )}
             <div>
-              <Button variant="outline" size="sm">
+              <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
                 Change Photo
               </Button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleLogoUpload}
+              />
             </div>
           </div>
           <Separator />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>First Name</Label>
-              <Input defaultValue="John" />
+              <Label>Coaching Name</Label>
+              <Input
+                value={profile.name || ""}
+                onChange={(e) => updateProfile({ name: e.target.value })}
+                placeholder="Coaching Name"
+              />
             </div>
             <div className="space-y-2">
-              <Label>Last Name</Label>
-              <Input defaultValue="Doe" />
+              <Label>Owner Name</Label>
+              <Input
+                value={profile.owner || ""}
+                onChange={(e) => updateProfile({ owner: e.target.value })}
+                placeholder="Owner Name"
+              />
             </div>
             <div className="space-y-2">
               <Label>Email</Label>
-              <Input defaultValue="john.doe@classmate.com" type="email" />
+              <Input
+                value={profile.email || ""}
+                onChange={(e) => updateProfile({ email: e.target.value })}
+                placeholder="Email"
+                type="email"
+              />
             </div>
             <div className="space-y-2">
               <Label>Phone</Label>
-              <Input defaultValue="+1 234-567-8900" type="tel" />
+              <Input
+                value={profile.phone || ""}
+                onChange={(e) => updateProfile({ phone: e.target.value })}
+                placeholder="Phone"
+                type="tel"
+              />
             </div>
           </div>
           <div className="space-y-2">
