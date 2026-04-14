@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
+import { useUsers } from '@/features/users/UserContext'
 
 const AuthContext = createContext()
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
+  const { teachers } = useUsers()
 
   useEffect(() => {
     // Check if user is already logged in
@@ -15,30 +17,33 @@ export const AuthProvider = ({ children }) => {
     setLoading(false)
   }, [])
 
-  const login = (email, password, role) => {
-    const user = {
-      id: Math.random().toString(36).substr(2, 9),
-      email,
-      role,
-      name: email.split('@')[0],
-      loginTime: new Date()
+  const login = (idOrEmail, password) => {
+    // Admin bypass explicitly
+    if (idOrEmail === 'admin' && password === 'admin') {
+      const adminUser = {
+        id: 'ADMIN-01',
+        name: 'Administrator',
+        role: 'admin',
+        loginTime: new Date()
+      }
+      localStorage.setItem('classmate_user', JSON.stringify(adminUser))
+      setUser(adminUser)
+      return { success: true, user: adminUser }
     }
-    localStorage.setItem('classmate_user', JSON.stringify(user))
-    setUser(user)
-    return user
-  }
 
-  const register = (email, password, role, name) => {
-    const user = {
-      id: Math.random().toString(36).substr(2, 9),
-      email,
-      name,
-      role,
-      registeredAt: new Date()
+    // Check Teachers specifically
+    const foundTeacher = teachers.find(
+      (t) => (t.id === idOrEmail || t.email === idOrEmail) && t.password === password
+    )
+
+    if (foundTeacher) {
+      const teacherUser = { ...foundTeacher, role: 'teacher', loginTime: new Date() }
+      localStorage.setItem('classmate_user', JSON.stringify(teacherUser))
+      setUser(teacherUser)
+      return { success: true, user: teacherUser }
     }
-    localStorage.setItem('classmate_user', JSON.stringify(user))
-    setUser(user)
-    return user
+
+    return { success: false, message: "Invalid credentials." }
   }
 
   const logout = () => {
@@ -47,7 +52,7 @@ export const AuthProvider = ({ children }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout }}>
       {children}
     </AuthContext.Provider>
   )
