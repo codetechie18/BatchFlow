@@ -14,29 +14,34 @@ import NotFound from "./pages/admin/NotFound";
 import CoachingProfile from "./pages/admin/CoachingProfile";
 import { BatchProvider } from "@/features/batches/BatchContext";
 import { CoachingProvider } from "@/context/CoachingContext";
+import { ExamProvider } from "@/features/exams/ExamContext";
+import StudentPortal from "./pages/student/StudentPortal";
 
 const App = () => {
   return (
     <CoachingProvider>
       <BatchProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<DashboardLayout />}>
-              <Route path="/"                  element={<Index />} />
-              <Route path="/students"          element={<Students />} />
-              <Route path="/attendance"        element={<Attendance />} />
-              <Route path="/fees"              element={<Fees />} />
-              <Route path="/exams"             element={<Exams />} />
-              <Route path="/announcements"     element={<Announcements />} />
-              <Route path="/analytics"         element={<Analytics />} />
-              <Route path="/settings"          element={<Settings />} />
-              <Route path="/batches"           element={<Batches />} />
-              <Route path="/batches/:id"       element={<BatchDetail />} />
-              <Route path="/coaching-profile"  element={<CoachingProfile />} />
-            </Route>
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
+        <ExamProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route element={<DashboardLayout />}>
+                <Route path="/"                  element={<Index />} />
+                <Route path="/students"          element={<Students />} />
+                <Route path="/attendance"        element={<Attendance />} />
+                <Route path="/fees"              element={<Fees />} />
+                <Route path="/exams"             element={<Exams />} />
+                <Route path="/announcements"     element={<Announcements />} />
+                <Route path="/analytics"         element={<Analytics />} />
+                <Route path="/settings"          element={<Settings />} />
+                <Route path="/batches"           element={<Batches />} />
+                <Route path="/batches/:id"       element={<BatchDetail />} />
+                <Route path="/coaching-profile"  element={<CoachingProfile />} />
+              </Route>
+              <Route path="/student-portal" element={<StudentPortal />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </ExamProvider>
       </BatchProvider>
     </CoachingProvider>
   );

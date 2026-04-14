@@ -48,9 +48,9 @@ export function TopNavbar() {
       {/* Right: notification bell + coaching profile section */}
       <div className="flex items-center gap-3">
         {/* Bell */}
-        <button className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+        {/* <button className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
           <Bell className="h-5 w-5" />
-        </button>
+        </button> */}
 
         {/* Coaching profile pill w/ dropdown */}
         <div ref={dropdownRef} className="relative">
@@ -155,11 +155,10 @@ function DropdownItem({ icon: Icon, label, id, onClick, danger }) {
       <button
         id={id}
         onClick={onClick}
-        className={`flex w-full items-center gap-2.5 px-4 py-2 text-sm transition-colors ${
-          danger
+        className={`flex w-full items-center gap-2.5 px-4 py-2 text-sm transition-colors ${danger
             ? "text-destructive hover:bg-destructive/10"
             : "text-foreground hover:bg-secondary"
-        }`}
+          }`}
       >
         <Icon className="h-4 w-4 shrink-0" />
         {label}
