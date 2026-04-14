@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Layers,
   Building2,
+  UserPlus,
 } from "lucide-react";
 
 import { NavLink } from "@/components/NavLink";
@@ -27,6 +28,7 @@ import {
 
 const menuItems = [
   { title: "Dashboard",        url: "/",                 icon: LayoutDashboard },
+  { title: "User Management",  url: "/users",            icon: UserPlus },
   { title: "Students",         url: "/students",         icon: Users },
   { title: "Batches",          url: "/batches",          icon: Layers },
   { title: "Attendance",       url: "/attendance",       icon: CalendarCheck },
