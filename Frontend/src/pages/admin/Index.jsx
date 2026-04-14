@@ -3,6 +3,7 @@ import { ChartsSection } from "@/components/dashboard/ChartsSection";
 import { StudentTable } from "@/components/dashboard/StudentTable";
 import { InsightCards } from "@/components/dashboard/InsightCards";
 import { CoachingCard } from "@/components/dashboard/CoachingCard";
+import { AnnouncementsWidget } from "@/components/dashboard/AnnouncementsWidget";
 import { useCoaching } from "@/context/CoachingContext";
 
 const Index = () => {
@@ -30,8 +31,11 @@ const Index = () => {
       </div>
 
       <ChartsSection />
+      <div className="grid gap-6 xl:grid-cols-2 mt-6 mb-6">
+        <InsightCards />
+        <AnnouncementsWidget />
+      </div>
       <StudentTable />
-      <InsightCards />
     </div>
   );
 };

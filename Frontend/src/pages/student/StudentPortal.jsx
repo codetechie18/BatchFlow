@@ -1,12 +1,15 @@
 import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { useExams } from "@/features/exams/ExamContext";
 import { useBatches } from "@/features/batches/BatchContext";
-import { Calendar, BookOpen, Clock } from "lucide-react";
+import { useAnnouncements } from "@/features/announcements/AnnouncementContext";
+import { Calendar, BookOpen, Clock, Megaphone } from "lucide-react";
 
 export default function StudentPortal() {
   const { exams, upcomingExams } = useExams();
   const { batches } = useBatches();
+  const { announcements } = useAnnouncements();
   const [selectedBatchId, setSelectedBatchId] = useState("");
 
   const batchExams = useMemo(() => {
@@ -16,12 +19,48 @@ export default function StudentPortal() {
       .sort((a, b) => new Date(a.date) - new Date(b.date));
   }, [exams, selectedBatchId]);
 
+  const relevantAnnouncements = useMemo(() => {
+    if (!selectedBatchId) {
+      // If no batch selected, show only global broadcasts
+      return announcements.filter(a => !a.batchId && !a.class && !a.course);
+    }
+    
+    const selectedBatch = batches.find(b => b.id === selectedBatchId);
+    
+    return announcements.filter(a => {
+      // Global broadcast
+      if (!a.batchId && !a.class && !a.course) return true;
+      
+      // Targeted explicitly by Batch ID
+      if (a.batchId && a.batchId === selectedBatchId) return true;
+      
+      // Targeted by Class / Course combination
+      if (selectedBatch) {
+        let matches = true;
+        
+        // Let's assume the batch defines a .classLevel and .course
+        // Note: we should loosely match these if they are set
+        if (a.class) {
+           matches = matches && String(selectedBatch.classLevel) === String(a.class);
+        }
+        if (a.course) {
+           matches = matches && selectedBatch.course === a.course;
+        }
+        
+        // If it was targeted by class/course and it matched
+        if (matches && (a.class || a.course)) return true;
+      }
+      
+      return false;
+    });
+  }, [announcements, selectedBatchId, batches]);
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground">Student Portal</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          View your upcoming and batch-specific exams.
+          View your announcements, upcoming exams, and schedule.
         </p>
       </div>
 
@@ -40,6 +79,42 @@ export default function StudentPortal() {
               </option>
             ))}
           </select>
+        </CardContent>
+      </Card>
+
+      {/* Announcements Section */}
+      <Card className="border-0 shadow-sm mb-6">
+        <CardHeader className="pb-3 border-b">
+          <CardTitle className="text-base font-semibold flex items-center gap-2">
+            <Megaphone className="h-5 w-5 text-primary" />
+            Important Announcements
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-0">
+          {relevantAnnouncements.length === 0 ? (
+            <div className="p-6 text-center text-sm text-muted-foreground">
+              No new announcements right now.
+            </div>
+          ) : (
+            <div className="flex flex-col">
+              {relevantAnnouncements.map((a) => (
+                <div key={a.id} className="flex flex-col sm:flex-row sm:justify-between sm:items-center border-b p-4 last:border-0 hover:bg-muted/30 transition-colors">
+                  <div className="space-y-1.5 max-w-[80%]">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="font-medium text-foreground">{a.title}</h4>
+                      {a.priority === "Urgent" && <Badge variant="destructive" className="px-1.5 py-0 text-[10px]">Urgent</Badge>}
+                      {a.priority === "Important" && <Badge variant="warning" className="px-1.5 py-0 text-[10px] bg-warning text-warning-foreground">Important</Badge>}
+                    </div>
+                    <p className="text-sm text-muted-foreground whitespace-pre-wrap">{a.message}</p>
+                  </div>
+                  <div className="text-xs text-muted-foreground whitespace-nowrap mt-2 sm:mt-0 flex items-center gap-1">
+                    <Calendar className="h-3.5 w-3.5" />
+                    {a.createdAt}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 
