@@ -1,67 +1,49 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
-import { useUsers } from '@/features/users/UserContext'
+// src/context/AuthContext.jsx
+import { createContext, useContext, useState, useEffect } from "react";
 
-const AuthContext = createContext()
+const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const { teachers } = useUsers()
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check if user is already logged in
-    const storedUser = localStorage.getItem('classmate_user')
-    if (storedUser) {
-      setUser(JSON.parse(storedUser))
-    }
-    setLoading(false)
-  }, [])
+    const initAuth = () => {
+      const storedUser = localStorage.getItem("user");
+      const token = localStorage.getItem("token");
 
-  const login = (idOrEmail, password) => {
-    // Admin bypass explicitly
-    if (idOrEmail === 'admin' && password === 'admin') {
-      const adminUser = {
-        id: 'ADMIN-01',
-        name: 'Administrator',
-        role: 'admin',
-        loginTime: new Date()
+      if (storedUser && token) {
+        try {
+          setUser(JSON.parse(storedUser));
+        } catch (e) {
+          localStorage.clear(); // Agar data corrupt hai toh saaf kar do
+        }
       }
-      localStorage.setItem('classmate_user', JSON.stringify(adminUser))
-      setUser(adminUser)
-      return { success: true, user: adminUser }
-    }
+      setLoading(false);
+    };
+    initAuth();
+  }, []);
 
-    // Check Teachers specifically
-    const foundTeacher = teachers.find(
-      (t) => (t.id === idOrEmail || t.email === idOrEmail) && t.password === password
-    )
+  const login = (userData, token) => {
+    localStorage.setItem("token", token);
+    localStorage.setItem("user", JSON.stringify(userData));
+    setUser(userData);
+  };
 
-    if (foundTeacher) {
-      const teacherUser = { ...foundTeacher, role: 'teacher', loginTime: new Date() }
-      localStorage.setItem('classmate_user', JSON.stringify(teacherUser))
-      setUser(teacherUser)
-      return { success: true, user: teacherUser }
-    }
-
-    return { success: false, message: "Invalid credentials." }
-  }
-
-  const logout = () => {
-    localStorage.removeItem('classmate_user')
-    setUser(null)
-  }
+  // context/AuthContext.jsx mein ye hona chahiye:
+const logout = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  setUser(null);
+  // Full page reload takki state fresh ho jaye aur login par redirect ho
+  window.location.href = "/login"; 
+};
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, login, logout, loading, isAuthenticated: !!user }}>
       {children}
     </AuthContext.Provider>
-  )
-}
+  );
+};
 
-export const useAuth = () => {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider')
-  }
-  return context
-}
+export const useAuth = () => useContext(AuthContext);

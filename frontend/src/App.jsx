@@ -36,6 +36,7 @@ import { AnnouncementProvider } from "@/features/announcements/AnnouncementConte
 import { UserProvider } from "@/features/users/UserContext";
 import { AuthProvider } from "@/context/AuthContext";
 import StudentPortal from "./pages/student/StudentPortal";
+import Register from "./pages/auth/Register";
 
 const App = () => {
   return (
@@ -48,6 +49,7 @@ const App = () => {
                 <BrowserRouter>
                   <Routes>
                     <Route path="/login" element={<Login />} />
+                    <Route path="/register" element={<Register />} />
                     <Route path="/student-portal" element={<StudentPortal />} />
                     
                     {/* ADMIN ROUTES */}

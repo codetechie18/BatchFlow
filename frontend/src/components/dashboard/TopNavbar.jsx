@@ -8,9 +8,11 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useCoaching } from "@/context/CoachingContext";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/AuthContext"; // 1. AuthContext import kiya
 
 export function TopNavbar() {
   const { profile } = useCoaching();
+  const { logout } = useAuth(); // 2. Logout function nikal liya
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -31,6 +33,12 @@ export function TopNavbar() {
     ? profile.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()
     : "CM";
 
+  // 3. Logout Handle karne ke liye function
+  const handleLogout = () => {
+    setDropdownOpen(false);
+    logout(); // Ye localStorage clear karega aur state null kar dega
+  };
+
   return (
     <header className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-6">
       {/* Left: sidebar trigger + search */}
@@ -45,22 +53,14 @@ export function TopNavbar() {
         </div>
       </div>
 
-      {/* Right: notification bell + coaching profile section */}
+      {/* Right: profile section */}
       <div className="flex items-center gap-3">
-        {/* Bell */}
-        {/* <button className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
-          <Bell className="h-5 w-5" />
-        </button> */}
-
-        {/* Coaching profile pill w/ dropdown */}
         <div ref={dropdownRef} className="relative">
           <button
             id="navbar-coaching-btn"
             onClick={() => setDropdownOpen((p) => !p)}
             className="flex items-center gap-2 rounded-xl border border-border bg-secondary/60 px-3 py-1.5 transition-all hover:bg-secondary hover:border-primary/30 group"
-            aria-expanded={dropdownOpen}
           >
-            {/* Logo / avatar */}
             {profile.logo ? (
               <img
                 src={profile.logo}
@@ -75,7 +75,6 @@ export function TopNavbar() {
               </Avatar>
             )}
 
-            {/* Name */}
             <span className="hidden max-w-[140px] truncate text-sm font-semibold text-foreground md:block transition-colors group-hover:text-primary">
               {displayName}
             </span>
@@ -85,29 +84,19 @@ export function TopNavbar() {
             />
           </button>
 
-          {/* Dropdown */}
           {dropdownOpen && (
             <div
               className="absolute right-0 top-[calc(100%+8px)] z-50 w-52 rounded-xl border border-border bg-card shadow-xl overflow-hidden"
               style={{ animation: "dropIn 0.15s ease-out" }}
             >
-              {/* Profile info header */}
               {profile.name && (
                 <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border bg-secondary/40">
-                  {profile.logo ? (
-                    <img
-                      src={profile.logo}
-                      alt="logo"
-                      className="h-8 w-8 rounded-lg object-cover shrink-0"
-                    />
-                  ) : (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
-                      {initials}
-                    </div>
-                  )}
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
+                    {initials}
+                  </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-foreground">{profile.name}</p>
-                    <p className="truncate text-xs text-muted-foreground">{profile.owner || "Admin"}</p>
+                    <p className="truncate text-[10px] uppercase font-bold text-muted-foreground tracking-wider">Admin</p>
                   </div>
                 </div>
               )}
@@ -116,22 +105,20 @@ export function TopNavbar() {
                 <DropdownItem
                   icon={Building2}
                   label="View Profile"
-                  id="dd-view-profile"
                   onClick={() => { navigate("/coaching-profile"); setDropdownOpen(false); }}
                 />
                 <DropdownItem
                   icon={Settings}
                   label="Settings"
-                  id="dd-settings"
                   onClick={() => { navigate("/settings"); setDropdownOpen(false); }}
                 />
                 <li className="my-1 border-t border-border" />
+                {/* 4. Yahan Logout Function call kiya */}
                 <DropdownItem
                   icon={LogOut}
-                  label="Logout"
-                  id="dd-logout"
+                  label="Sign Out"
                   danger
-                  onClick={() => setDropdownOpen(false)}
+                  onClick={handleLogout}
                 />
               </ul>
             </div>
@@ -149,19 +136,18 @@ export function TopNavbar() {
   );
 }
 
-function DropdownItem({ icon: Icon, label, id, onClick, danger }) {
+function DropdownItem({ icon: Icon, label, onClick, danger }) {
   return (
     <li>
       <button
-        id={id}
         onClick={onClick}
-        className={`flex w-full items-center gap-2.5 px-4 py-2 text-sm transition-colors ${danger
-            ? "text-destructive hover:bg-destructive/10"
+        className={`flex w-full items-center gap-2.5 px-4 py-2.5 text-sm transition-colors ${danger
+            ? "text-red-500 hover:bg-red-50/10"
             : "text-foreground hover:bg-secondary"
           }`}
       >
         <Icon className="h-4 w-4 shrink-0" />
-        {label}
+        <span className="font-medium">{label}</span>
       </button>
     </li>
   );

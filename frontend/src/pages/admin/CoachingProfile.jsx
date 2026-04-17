@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Building2, User, Mail, Phone, MapPin, BookOpen,
   Edit2, Save, X, Upload, GraduationCap, Users, Layers,
@@ -84,10 +84,35 @@ export default function CoachingProfile() {
   const { batches, allStudents } = useBatches();
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState({ ...profile });
+  const [form, setForm] = useState({
+    name: profile.name || "",
+    owner: profile.owner || "",
+    email: profile.contact?.email || "",
+    phone: profile.contact?.phone || "",
+    address: profile.contact?.address || "",
+    courses: profile.courses || [],
+    otherCourse: profile.otherCourse || "",
+    logo: profile.branding?.logoUrl || ""
+  });
   const [errors, setErrors] = useState({});
   const [saved, setSaved] = useState(false);
-  const [logoPreview, setLogoPreview] = useState(profile.logo || "");
+  const [logoPreview, setLogoPreview] = useState(profile.branding?.logoUrl || "");
+
+  useEffect(() => {
+    if (profile) {
+      setForm({
+        name: profile.name || "",
+        owner: profile.owner || "",
+        email: profile.contact?.email || "",
+        phone: profile.contact?.phone || "",
+        address: profile.contact?.address || "",
+        courses: profile.courses || [],
+        otherCourse: profile.otherCourse || "",
+        logo: profile.branding?.logoUrl || ""
+      });
+      setLogoPreview(profile.branding?.logoUrl || "");
+    }
+  }, [profile]);
   const fileRef = useRef(null);
 
   const totalStudents = allStudents.length;
@@ -95,8 +120,17 @@ export default function CoachingProfile() {
 
   // ── open / close modal ─────────────────────────────────────────────────────
   const openModal = () => {
-    setForm({ ...profile });
-    setLogoPreview(profile.logo || "");
+    setForm({
+      name: profile.name || "",
+      owner: profile.owner || "",
+      email: profile.contact?.email || "",
+      phone: profile.contact?.phone || "",
+      address: profile.contact?.address || "",
+      courses: profile.courses || [],
+      otherCourse: profile.otherCourse || "",
+      logo: profile.branding?.logoUrl || ""
+    });
+    setLogoPreview(profile.branding?.logoUrl || "");
     setErrors({});
     setSaved(false);
     setModalOpen(true);
@@ -187,9 +221,9 @@ export default function CoachingProfile() {
         <div className="grid gap-6 lg:grid-cols-3">
           {/* Left: Logo + name */}
           <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-8 shadow-sm">
-            {profile.logo ? (
+            {profile.branding?.logoUrl ? (
               <img
-                src={profile.logo}
+                src={profile.branding.logoUrl}
                 alt="Coaching Logo"
                 className="h-28 w-28 rounded-2xl object-cover shadow ring-4 ring-primary/20"
               />
@@ -202,7 +236,7 @@ export default function CoachingProfile() {
               <h2 className="text-xl font-bold text-foreground">{profile.name}</h2>
               <p className="text-sm text-muted-foreground">{profile.owner}</p>
             </div>
-            {profile.courses.length > 0 && (
+            {profile.courses && profile.courses.length > 0 && (
               <div className="flex flex-wrap justify-center gap-1.5">
                 {profile.courses.map((c) => (
                   <span
@@ -222,13 +256,13 @@ export default function CoachingProfile() {
               <h3 className="mb-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground">
                 Contact Details
               </h3>
-              <InfoRow icon={Mail} label="Email" value={profile.email} accent="#3b82f6" />
-              <InfoRow icon={Phone} label="Phone" value={profile.phone} accent="#10b981" />
-              <InfoRow icon={MapPin} label="Address" value={profile.address} accent="#f59e0b" />
+              <InfoRow icon={Mail} label="Email" value={profile.contact?.email} accent="#3b82f6" />
+              <InfoRow icon={Phone} label="Phone" value={profile.contact?.phone} accent="#10b981" />
+              <InfoRow icon={MapPin} label="Address" value={profile.contact?.address} accent="#f59e0b" />
               <InfoRow
                 icon={BookOpen}
                 label="Courses"
-                value={profile.courses.join(", ")}
+                value={(profile.courses || []).join(", ")}
                 accent="#8b5cf6"
               />
             </div>
