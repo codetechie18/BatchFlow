@@ -49,3 +49,42 @@ exports.getStudentPerformance = catchAsync(async (req, res, next) => {
         data: performance 
     });
 });
+
+// 3. Get Test Leaderboard
+exports.getTestLeaderboard = catchAsync(async (req, res, next) => {
+    const { testId } = req.params;
+
+    const test = await Marks.findOne({ _id: testId, coachingId: req.user.coachingId })
+        .populate('results.studentId', 'name email');
+
+    if (!test) return next(new AppError('No test found', 404));
+
+    test.results.sort((a, b) => b.marksObtained - a.marksObtained);
+
+    res.status(200).json({ status: 'success', data: test });
+});
+
+// 4. Update Marks
+exports.updateMarks = catchAsync(async (req, res, next) => {
+    const { testId } = req.params;
+    const { results } = req.body;
+
+    const updatedTest = await Marks.findOneAndUpdate(
+        { _id: testId, coachingId: req.user.coachingId },
+        { results },
+        { new: true, runValidators: true }
+    );
+
+    if (!updatedTest) return next(new AppError('No test found', 404));
+
+    res.status(200).json({ status: 'success', data: updatedTest });
+});
+
+// 5. Delete Test
+exports.deleteTest = catchAsync(async (req, res, next) => {
+    const { testId } = req.params;
+
+    await Marks.findOneAndDelete({ _id: testId, coachingId: req.user.coachingId });
+
+    res.status(204).json({ status: 'success', data: null });
+});

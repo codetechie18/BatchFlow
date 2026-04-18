@@ -47,21 +47,21 @@ export function StudentTable() {
           </TableHeader>
           <TableBody>
             {recentStudents.map((s) => (
-              <TableRow key={s.id} className="hover:bg-muted/50">
+              <TableRow key={s._id} className="hover:bg-muted/50">
                 <TableCell className="font-medium">{s.name}</TableCell>
-                <TableCell className="text-muted-foreground">{s.id}</TableCell>
-                <TableCell>{s.course}</TableCell>
+                <TableCell className="text-muted-foreground">{s._id}</TableCell>
+                <TableCell>{s.role || 'student'}</TableCell>
                 <TableCell>
                   <span
                     className={
-                      s.attendance < 75 ? "font-medium text-destructive" : ""
+                      (s.attendance || 100) < 75 ? "font-medium text-destructive" : ""
                     }
                   >
-                    {s.attendance}%
+                    {s.attendance || 100}%
                   </span>
                 </TableCell>
                 <TableCell>
-                  <StatusBadge status={s.feesStatus || s.feeStatus} />
+                  <StatusBadge status={s.feesStatus || s.feeStatus || "Paid"} />
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-1">

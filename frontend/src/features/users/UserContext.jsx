@@ -1,72 +1,152 @@
-import { createContext, useContext, useState, useEffect } from "react";
-import { useBatches } from "@/features/batches/BatchContext"; // Import BatchContext for Students
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import API from "@/components/api/axios";
 
 const UserContext = createContext();
 
 export const UserProvider = ({ children }) => {
-  // Delegate Student operations strictly to BatchContext to preserve the app's structural integrity.
-  // Note: addStudentToBatch generates an ID & returns the password natively.
-  const { allStudents, addStudentToBatch, removeStudent, updateStudent } = useBatches();
+  const [teachers, setTeachers] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  // Handle Teachers Locally via localStorage
-  const [teachers, setTeachers] = useState(() => {
-    const saved = localStorage.getItem("classmate_teachers");
-    if (saved) return JSON.parse(saved);
-    return [
-      {
-        id: "TCH001",
-        name: "Arjun Verma",
-        email: "arjun@classmate.com",
-        phone: "9876543210",
-        batchId: "B1",
-        role: "teacher",
-        subject: "Physics",
-        password: "teach@123",
+  const fetchUsers = useCallback(async () => {
+    try {
+      setLoading(true);
+      const res = await API.get("/users/all");
+      if (res.data.status === "success") {
+        const users = res.data.data;
+        setTeachers(users.filter((u) => u.role === "teacher" || u.role === "TEACHER"));
+        setStudents(users.filter((u) => u.role === "student" || u.role === "STUDENT"));
       }
-    ];
-  });
+    } catch (err) {
+      console.error("Failed to fetch users", err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    localStorage.setItem("classmate_teachers", JSON.stringify(teachers));
-  }, [teachers]);
+    fetchUsers();
+  }, [fetchUsers]);
 
-  const addTeacher = (teacherPayload) => {
-    // Generate an ID like TCH001
-    const generatedId = `TCH${String(teachers.length + 1).padStart(3, "0")}`;
-    const defaultPassword = "teach@123";
+  const addTeacher = async (teacherPayload) => {
+    try {
+      // Setup payload matching backend userSchema
+      const payload = {
+        name: teacherPayload.name,
+        email: teacherPayload.email,
+        phone: teacherPayload.phone,
+        password: teacherPayload.password, 
+        role: "teacher"
+      };
 
-    const newTeacher = {
-      ...teacherPayload,
-      id: generatedId,
-      role: "teacher",
-      password: defaultPassword,
-    };
+      const res = await API.post("/users/add-member", payload);
+      if (res.data.status === "success") {
+        const newTeacher = res.data.data;
+        
+        // Assign to batch if selected
+        if (teacherPayload.batchId) {
+          try {
+            await API.patch(`/batches/update/${teacherPayload.batchId}`, { teacherId: newTeacher._id });
+          } catch(e) { console.error("Could not assign teacher to batch", e) }
+        }
 
-    setTeachers((prev) => [newTeacher, ...prev]);
-    return { generatedId, password: defaultPassword };
+        setTeachers((prev) => [newTeacher, ...prev]);
+        return { generatedId: newTeacher.email, password: payload.password };
+      }
+    } catch (err) {
+      console.error("Add teacher failed:", err);
+      throw err;
+    }
   };
 
-  const updateTeacher = (id, teacherPayload) => {
-    setTeachers((prev) => prev.map((t) => (t.id === id ? { ...t, ...teacherPayload } : t)));
+  const updateTeacher = async (id, teacherPayload) => {
+    try {
+      const res = await API.patch(`/users/admin-update/${id}`, teacherPayload);
+      if (res.data.status === "success") {
+        if (teacherPayload.batchId) {
+            await API.patch(`/batches/update/${teacherPayload.batchId}`, { teacherId: id });
+        }
+        setTeachers((prev) => prev.map((t) => (t._id === id ? { ...t, ...res.data.data } : t)));
+      }
+    } catch (err) {
+      console.error("Update teacher failed:", err);
+    }
   };
 
-  const deleteTeacher = (id) => {
-    setTeachers((prev) => prev.filter((t) => t.id !== id));
+  const deleteTeacher = async (id) => {
+    try {
+      // Using deactivate route instead of hard delete for better integrity
+      await API.patch(`/users/deactivate/${id}`);
+      setTeachers((prev) => prev.filter((t) => t._id !== id));
+    } catch (err) {
+      console.error("Delete teacher failed:", err);
+    }
+  };
+
+  // --- STUDENT PROXIES ---
+  const addStudent = async (batchId, studentPayload) => {
+    try {
+      // The old form had classLevel, course. New backend just takes basic details
+      // If we enroll to batch, we must hit batch API later, but first create user:
+      const payload = {
+        name: studentPayload.name,
+        email: studentPayload.email,
+        phone: studentPayload.phone,
+        password: studentPayload.password, 
+        role: "student"
+      };
+
+      const res = await API.post("/users/add-member", payload);
+      if (res.data.status === "success") {
+        const newStudent = res.data.data;
+        setStudents((prev) => [newStudent, ...prev]);
+
+        // Automatically enroll into batch if batchId provided
+        if (batchId) {
+          await API.post("/batches/enroll", { batchId, studentId: newStudent._id });
+        }
+
+        return { generatedId: newStudent.email, password: payload.password };
+      }
+    } catch (err) {
+      console.error("Add student failed:", err);
+      throw err;
+    }
+  };
+
+  const updateStudent = async (id, studentPayload) => {
+    try {
+      const res = await API.patch(`/users/admin-update/${id}`, studentPayload);
+      if (res.data.status === "success") {
+        setStudents((prev) => prev.map((s) => (s._id === id ? { ...s, ...res.data.data } : s)));
+      }
+    } catch (err) {
+      console.error("Update student failed:", err);
+    }
+  };
+
+  const deleteStudent = async (id) => {
+    try {
+      await API.patch(`/users/deactivate/${id}`);
+      setStudents((prev) => prev.filter((s) => s._id !== id));
+    } catch (err) {
+      console.error("Delete student failed:", err);
+    }
   };
 
   return (
     <UserContext.Provider
       value={{
         teachers,
+        students,
+        loading,
+        fetchUsers,
         addTeacher,
         updateTeacher,
         deleteTeacher,
-        
-        // Proxy Student Methods mapping to ensure the new Users panel acts natively
-        students: allStudents,
-        addStudent: addStudentToBatch,
+        addStudent,
         updateStudent,
-        deleteStudent: removeStudent,
+        deleteStudent,
       }}
     >
       {children}

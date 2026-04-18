@@ -59,3 +59,40 @@ exports.submitAttendance = catchAsync(async (req, res, next) => {
         data: attendance
     });
 });
+
+// 3. Get Student Specific Attendance
+exports.getStudentAttendance = catchAsync(async (req, res, next) => {
+    const { studentId } = req.params;
+
+    const records = await Attendance.find({
+        coachingId: req.user.coachingId,
+        'records.studentId': studentId
+    }).sort('-date');
+
+    const processedAttendance = records.map(record => {
+        const studentInfo = record.records.find(r => r.studentId.toString() === studentId);
+        return {
+            date: record.date,
+            status: studentInfo.status,
+            batchId: record.batchId
+        };
+    });
+
+    res.status(200).json({ status: 'success', data: processedAttendance });
+});
+
+// 4. Get By Date (Admin fixing mistake)
+exports.getBatchAttendanceByDate = catchAsync(async (req, res, next) => {
+    const { batchId, date } = req.params;
+    
+    const searchDate = new Date(date);
+    searchDate.setHours(0, 0, 0, 0);
+
+    const attendance = await Attendance.findOne({
+        batchId,
+        date: searchDate,
+        coachingId: req.user.coachingId
+    }).populate('records.studentId', 'name email');
+
+    res.status(200).json({ status: 'success', data: attendance });
+});

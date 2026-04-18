@@ -1,7 +1,8 @@
 const jwt = require('jsonwebtoken');
+const User = require('../models/userSchema');
 
 // 1. Check if user is authenticated
-exports.protect = (req, res, next) => {
+exports.protect = async (req, res, next) => {
     let token;
 
     if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
@@ -14,7 +15,14 @@ exports.protect = (req, res, next) => {
 
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.user = decoded;
+        
+        // Fetch full user so `coachingId` and other fields are available
+        const currentUser = await User.findById(decoded.id);
+        if (!currentUser) {
+            return res.status(401).json({ message: "The user belonging to this token no longer exists." });
+        }
+        
+        req.user = currentUser;
         next();
     } catch (err) {
         return res.status(401).json({ message: "Invalid Token. Dobara login karein." });

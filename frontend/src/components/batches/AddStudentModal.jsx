@@ -8,25 +8,19 @@ import { X, CheckCircle2 } from "lucide-react";
 export function AddStudentModal({ open, batch, onClose, onAddStudent }) {
   const [formData, setFormData] = useState({
     name: "",
-    course: "",
-    classLevel: "",
+    email: "",
+    phone: "",
   });
   const [errors, setErrors] = useState({});
   const [successData, setSuccessData] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (open) {
-      if (batch) {
-        setFormData({
-          name: "",
-          course: batch.course || "",
-          classLevel: batch.classLevel || "",
-        });
-      } else {
-        setFormData({ name: "", course: "", classLevel: "" });
-      }
+      setFormData({ name: "", email: "", phone: "" });
       setErrors({});
       setSuccessData(null);
+      setLoading(false);
     }
   }, [open, batch]);
 
@@ -36,30 +30,40 @@ export function AddStudentModal({ open, batch, onClose, onAddStudent }) {
     if (errors[name]) setErrors((prev) => ({ ...prev, [name]: null }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const newErrors = {};
 
     if (!formData.name) newErrors.name = "Student Name is required";
-    if (!formData.classLevel) newErrors.classLevel = "Class is required";
-    if (!formData.course) newErrors.course = "Course is required";
+    if (!formData.email) newErrors.email = "Email is required";
+    if (!formData.phone) newErrors.phone = "Phone is required";
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
     }
 
-    // Call Context method via passed prop from parent
-    const result = onAddStudent({
-      name: formData.name,
-      course: formData.course,
-      classLevel: formData.classLevel,
-    });
+    try {
+      setLoading(true);
+      // Generate standard random password
+      const generatedPassword = formData.name.split(" ")[0].toLowerCase() + "@123";
+      
+      const result = await onAddStudent({
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        password: generatedPassword
+      });
 
-    setSuccessData({
-      id: result.generatedId,
-      password: result.password,
-    });
+      setSuccessData({
+        id: result.generatedId,
+        password: result.password,
+      });
+    } catch (err) {
+      setErrors({ name: err.response?.data?.message || "Failed to create student. Maybe email exists?" });
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (!open) return null;
@@ -82,20 +86,20 @@ export function AddStudentModal({ open, batch, onClose, onAddStudent }) {
               </p>
             )}
           </div>
-          <Button variant="ghost" size="icon" className="-mr-2 h-9 w-9" onClick={onClose}>
+          <Button variant="ghost" size="icon" className="-mr-2 h-9 w-9" onClick={onClose} disabled={loading}>
             <X className="h-4 w-4" />
           </Button>
         </CardHeader>
         <CardContent className="p-6">
           {successData ? (
             <div className="flex flex-col items-center justify-center text-center space-y-4 py-4">
-              <div className="h-12 w-12 rounded-full bg-success/20 flex items-center justify-center text-success mb-2">
+              <div className="h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 mb-2">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
-              <p className="text-lg font-semibold text-foreground">Student Added!</p>
+              <p className="text-lg font-semibold text-foreground">Student Created & Enrolled!</p>
               <div className="bg-slate-50 w-full p-4 rounded-xl border border-border space-y-2 text-left">
                 <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Student ID</p>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">User Login Email</p>
                   <p className="font-mono text-sm font-medium mt-1 select-all">{successData.id}</p>
                 </div>
                 <div>
@@ -110,56 +114,52 @@ export function AddStudentModal({ open, batch, onClose, onAddStudent }) {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <Label>Student Name</Label>
+                <Label>Student Full Name</Label>
                 <Input
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
                   placeholder="e.g. Rahul Sharma"
+                  disabled={loading}
                 />
                 {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Class</Label>
-                  <select
-                    name="classLevel"
-                    className="w-full h-10 px-3 py-2 rounded-md bg-transparent border border-input text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                    value={formData.classLevel}
+              <div className="space-y-2">
+                  <Label>Email</Label>
+                  <Input
+                    name="email"
+                    type="email"
+                    value={formData.email}
                     onChange={handleChange}
-                  >
-                    <option value="">Select Class</option>
-                    <option value="11">11</option>
-                    <option value="12">12</option>
-                  </select>
-                  {errors.classLevel && (
-                    <p className="text-sm text-destructive">{errors.classLevel}</p>
+                    placeholder="student@example.com"
+                    disabled={loading}
+                  />
+                  {errors.email && (
+                    <p className="text-sm text-destructive">{errors.email}</p>
                   )}
-                </div>
-                <div className="space-y-2">
-                  <Label>Course</Label>
-                  <select
-                    name="course"
-                    className="w-full h-10 px-3 py-2 rounded-md bg-transparent border border-input text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                    value={formData.course}
+              </div>
+              <div className="space-y-2">
+                  <Label>Phone Number</Label>
+                  <Input
+                    name="phone"
+                    value={formData.phone}
                     onChange={handleChange}
-                  >
-                    <option value="">Select Course</option>
-                    <option value="JEE">JEE</option>
-                    <option value="NEET">NEET</option>
-                  </select>
-                  {errors.course && (
-                    <p className="text-sm text-destructive">{errors.course}</p>
+                    placeholder="10-digit number"
+                    disabled={loading}
+                  />
+                  {errors.phone && (
+                    <p className="text-sm text-destructive">{errors.phone}</p>
                   )}
-                </div>
               </div>
 
               <div className="pt-4 flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={onClose}>
+                <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
                   Cancel
                 </Button>
-                <Button type="submit">Add Student</Button>
+                <Button type="submit" disabled={loading}>
+                  {loading ? "Creating..." : "Add Student"}
+                </Button>
               </div>
             </form>
           )}

@@ -5,10 +5,15 @@ const { protect, restrictTo } = require('../middlewares/authMiddleware');
 
 router.use(protect);
 
-// Marks upload sirf Teacher/Owner kar sakte hain
-router.post('/upload', restrictTo('OWNER', 'TEACHER'), marksController.uploadMarks);
+// Marks upload sirf Teacher/admin kar sakte hain
+router.post('/upload', restrictTo('admin', 'TEACHER'), marksController.uploadMarks);
 
 // Student ki performance dekhne ke liye
 router.get('/student-report/:studentId', marksController.getStudentPerformance);
+
+// NEW ROUTES
+router.get('/leaderboard/:testId', restrictTo('admin', 'TEACHER'), marksController.getTestLeaderboard);
+router.patch('/update/:testId', restrictTo('admin', 'TEACHER'), marksController.updateMarks);
+router.delete('/delete/:testId', restrictTo('admin'), marksController.deleteTest);
 
 module.exports = router;

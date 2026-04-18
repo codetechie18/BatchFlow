@@ -10,6 +10,11 @@ const feeSchema = new mongoose.Schema({
         enum: ['PENDING', 'PAID'], 
         default: 'PENDING' 
     },
+    paymentMode: {
+        type: String,
+        enum: ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER'],
+        default: 'CASH'
+    },
     paidAt: { type: Date }
 }, { timestamps: true });
 

@@ -2,6 +2,7 @@ const User = require('../models/userSchema');
 const Attendance = require('../models/attendanceSchema');
 const Marks = require('../models/marksSchema');
 const Fee = require('../models/feeSchema');
+const Batch = require('../models/batchSchema');
 const { cloudinary } = require('../utils/cloudinary');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/appError');
@@ -10,9 +11,9 @@ const AppError = require('../utils/appError');
 exports.addUser = catchAsync(async (req, res, next) => {
     const { name, email, password, role, phone } = req.body;
 
-    // Security: Only Owner can add members
-    if (req.user.role !== 'OWNER') {
-        return next(new AppError('Only Owners can add members to the coaching.', 403));
+    // Security: Only Admin can add members
+    if (req.user.role !== 'admin') {
+        return next(new AppError('Only Admins can add members to the coaching.', 403));
     }
 
     // Create User (Password hashing schema middleware sambhal lega)
@@ -109,5 +110,108 @@ exports.getAllUsers = catchAsync(async (req, res, next) => {
         status: 'success',
         results: users.length,
         data: users
+    });
+});
+
+// 5. GET USER BY ID (Admin/Owner views a specific student or teacher)
+exports.getUserById = catchAsync(async (req, res, next) => {
+    const { userId } = req.params;
+
+    const user = await User.findOne({ _id: userId, coachingId: req.user.coachingId });
+    if (!user) return next(new AppError('No user found with that ID', 404));
+
+    res.status(200).json({
+        status: 'success',
+        data: user
+    });
+});
+
+// 6. UPDATE USER AS ADMIN (Admin corrects phone, name, email)
+exports.updateUserAsAdmin = catchAsync(async (req, res, next) => {
+    const { userId } = req.params;
+
+    const filteredBody = {
+        name: req.body.name,
+        email: req.body.email,
+        phone: req.body.phone
+    };
+
+    const updatedUser = await User.findOneAndUpdate(
+        { _id: userId, coachingId: req.user.coachingId },
+        filteredBody,
+        { new: true, runValidators: true }
+    );
+
+    if (!updatedUser) return next(new AppError('No user found with that ID', 404));
+
+    res.status(200).json({
+        status: 'success',
+        message: 'User details updated successfully',
+        data: updatedUser
+    });
+});
+
+// 7. DEACTIVATE USER (Soft delete instead of hard delete)
+exports.deactivateUser = catchAsync(async (req, res, next) => {
+    const { userId } = req.params;
+
+    const user = await User.findOneAndUpdate(
+        { _id: userId, coachingId: req.user.coachingId },
+        { isActive: false },
+        { new: true }
+    );
+
+    if (!user) return next(new AppError('No user found with that ID', 404));
+
+    res.status(200).json({
+        status: 'success',
+        message: 'User deactivated successfully'
+    });
+});
+
+// 8. GET STUDENT DASHBOARD (Integrated view of all student metrics)
+exports.getStudentDashboard = catchAsync(async (req, res, next) => {
+    const { userId } = req.params;
+
+    // 1. Get fundamental user data
+    const student = await User.findOne({ _id: userId, coachingId: req.user.coachingId });
+    if (!student) return next(new AppError('No student found with that ID', 404));
+
+    // 2. Run all aggregations concurrently for optimization
+    const [batch, attendanceRecords, feeRecords, markRecords] = await Promise.all([
+        Batch.findOne({ coachingId: req.user.coachingId, students: userId }),
+        Attendance.find({ 'records.studentId': userId, coachingId: req.user.coachingId }).sort('-date'),
+        Fee.find({ studentId: userId, coachingId: req.user.coachingId }).sort('-createdAt'),
+        Marks.find({ 'results.studentId': userId, coachingId: req.user.coachingId }).sort('-date')
+    ]);
+
+    // Format attendance specifically for this student
+    const formattedAttendance = attendanceRecords.map(record => {
+        const studentInfo = record.records.find(r => r.studentId.toString() === userId);
+        return {
+            date: record.date,
+            status: studentInfo ? studentInfo.status : 'Unknown',
+            remarks: studentInfo ? studentInfo.remarks : ''
+        };
+    });
+    
+    // Calculate Attendance Percentage safely
+    const totalDays = formattedAttendance.length;
+    const presentDays = formattedAttendance.filter(a => a.status === 'Present').length;
+    const attendancePercentage = totalDays > 0 ? ((presentDays / totalDays) * 100).toFixed(1) : 100;
+
+    // Send complete payload
+    res.status(200).json({
+        status: 'success',
+        data: {
+            profile: student,
+            batch: batch || null,
+            attendance: {
+                percentage: Number(attendancePercentage),
+                history: formattedAttendance.slice(0, 30) // Only send up to last 30 entries
+            },
+            fees: feeRecords,
+            marks: markRecords
+        }
     });
 });

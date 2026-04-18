@@ -37,6 +37,30 @@ exports.getStudentFees = catchAsync(async (req, res, next) => {
 
 // 4. Admin sabka status dekhega (Kaun pending hai, kaun nahi)
 exports.getAllFees = catchAsync(async (req, res, next) => {
-    const allFees = await Fee.find({ coachingId: req.user.id }).populate('studentId', 'name email');
+    const allFees = await Fee.find({ coachingId: req.user.coachingId }).populate('studentId', 'name email');
     res.status(200).json({ status: 'success', data: allFees });
+});
+
+// 5. Update Fee Amount or Details
+exports.updateFeeAmount = catchAsync(async (req, res, next) => {
+    const { feeId } = req.params;
+
+    const updatedFee = await Fee.findOneAndUpdate(
+        { _id: feeId, coachingId: req.user.coachingId },
+        req.body,
+        { new: true, runValidators: true }
+    );
+
+    if (!updatedFee) return next(new AppError('No fee record found', 404));
+
+    res.status(200).json({ status: 'success', data: updatedFee });
+});
+
+// 6. Delete Fee Record
+exports.deleteFeeRecord = catchAsync(async (req, res, next) => {
+    const { feeId } = req.params;
+
+    await Fee.findOneAndDelete({ _id: feeId, coachingId: req.user.coachingId });
+
+    res.status(204).json({ status: 'success', data: null });
 });

@@ -31,3 +31,27 @@ exports.getNotices = catchAsync(async (req, res, next) => {
 
     res.status(200).json({ status: 'success', data: notices });
 });
+
+// 3. Update Notice
+exports.updateNotice = catchAsync(async (req, res, next) => {
+    const { noticeId } = req.params;
+
+    const updatedNotice = await Notice.findOneAndUpdate(
+        { _id: noticeId, coachingId: req.user.coachingId },
+        req.body,
+        { new: true, runValidators: true }
+    );
+
+    if (!updatedNotice) return next(new AppError('No notice found', 404));
+
+    res.status(200).json({ status: 'success', data: updatedNotice });
+});
+
+// 4. Delete Notice
+exports.deleteNotice = catchAsync(async (req, res, next) => {
+    const { noticeId } = req.params;
+
+    await Notice.findOneAndDelete({ _id: noticeId, coachingId: req.user.coachingId });
+
+    res.status(204).json({ status: 'success', data: null });
+});

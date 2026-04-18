@@ -165,6 +165,9 @@ export default function Batches() {
                         <Badge variant="outline" className="bg-white">{batch.classLevel}</Badge>
                         <Badge variant="secondary">{batch.course}</Badge>
                       </div>
+                      <p className="text-sm text-foreground font-medium mb-1">
+                        Teacher: {batch.teacher?.name || "Unassigned"}
+                      </p>
                       <p className="text-sm text-muted-foreground line-clamp-1">{batch.description || "No description provided."}</p>
                     </div>
                   </div>

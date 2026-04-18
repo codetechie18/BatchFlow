@@ -1,4 +1,4 @@
-import { useState, useDeferredValue } from "react";
+import { useState, useDeferredValue, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Users, Clock, GraduationCap, Search, UserPlus, Eye, UserMinus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,19 +7,19 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useBatches } from "@/features/batches/BatchContext";
+import { useUsers } from "@/features/users/UserContext";
 import { AddStudentModal } from "@/components/batches/AddStudentModal";
 import { FEE_STATUS_OPTIONS, ATTENDANCE_OPTIONS, CLASS_OPTIONS, COURSE_OPTIONS } from "@/features/batches/mockData";
 
 export default function BatchDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { getBatchById, getStudentsByBatch, removeStudent, addStudentToBatch } = useBatches();
   
-  const batch = getBatchById(id);
-  const students = getStudentsByBatch(id);
+  // Destructure exactly what is provided by BatchProvider and UserProvider
+  const { batches, allStudents, removeStudent, fetchBatches, loading } = useBatches();
+  const { addStudent } = useUsers();
   
   const [isAddStudentOpen, setIsAddStudentOpen] = useState(false);
-  
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
   
@@ -27,6 +27,19 @@ export default function BatchDetail() {
   const [courseFilter, setCourseFilter] = useState("All");
   const [feeFilter, setFeeFilter] = useState("All");
   const [attendanceFilter, setAttendanceFilter] = useState("All");
+
+  // 1. Find the specific batch using MongoDB _id
+  const batch = useMemo(() => batches.find((b) => b._id === id), [batches, id]);
+
+  // 2. Get students assigned to this batch
+  const studentsInBatch = useMemo(() => 
+    allStudents.filter((s) => s.batchId === id), 
+    [allStudents, id]
+  );
+
+  if (loading) {
+    return <div className="flex justify-center items-center min-h-[50vh]">Loading Batch Details...</div>;
+  }
 
   if (!batch) {
     return (
@@ -38,27 +51,39 @@ export default function BatchDetail() {
     );
   }
 
-  const filteredStudents = students.filter(s => {
+  // 3. Filter Logic
+  const filteredStudents = studentsInBatch.filter(s => {
     const query = deferredSearch.toLowerCase();
-    const matchesSearch = s.name.toLowerCase().includes(query) || s.id.toLowerCase().includes(query);
+    // Using s._id and s.name (matching MongoDB schema)
+    const matchesSearch = 
+      (s.name?.toLowerCase().includes(query)) || 
+      (s._id?.toLowerCase().includes(query));
+      
     const matchesClass = classFilter === "All" || s.classLevel === classFilter;
     const matchesCourse = courseFilter === "All" || s.course === courseFilter;
     const matchesFee = feeFilter === "All" || s.feesStatus === feeFilter;
     
     let matchesAttendance = true;
-    if (attendanceFilter === "<75") matchesAttendance = s.attendance < 75;
-    if (attendanceFilter === ">75") matchesAttendance = s.attendance >= 75;
+    if (attendanceFilter === "<75") matchesAttendance = (s.attendance || 0) < 75;
+    if (attendanceFilter === ">75") matchesAttendance = (s.attendance || 0) >= 75;
 
     return matchesSearch && matchesClass && matchesCourse && matchesFee && matchesAttendance;
   });
 
-  const handleAddStudent = (studentData) => {
-    return addStudentToBatch(batch.id, studentData);
+  const handleAddStudent = async (studentData) => {
+    try {
+      const result = await addStudent(batch._id, studentData);
+      await fetchBatches(); // Re-fetch to update allStudents with the new enrollment
+      return result;
+    } catch (err) {
+      alert("Failed to add student. Please try again.");
+      throw err;
+    }
   };
 
   const handleRemoveStudent = (studentId, studentName) => {
     if (window.confirm(`Are you sure you want to remove ${studentName} from this batch?`)) {
-      removeStudent(studentId);
+      removeStudent(batch._id, studentId);
     }
   };
 
@@ -72,12 +97,14 @@ export default function BatchDetail() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-bold text-foreground">{batch.name}</h1>
-              <Badge variant="secondary">{batch.classLevel}</Badge>
+              <Badge variant="secondary">{batch.classLevel || "N/A"}</Badge>
               <Badge variant="outline">{batch.course}</Badge>
             </div>
             <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5" />
               {batch.timing}
+              <span className="mx-2 font-bold">&middot;</span>
+              Teacher: {batch.teacher?.name || "Unassigned"}
             </p>
           </div>
         </div>
@@ -92,7 +119,7 @@ export default function BatchDetail() {
           <CardContent className="p-6">
             <h3 className="font-semibold text-lg text-foreground mb-1">Batch Description</h3>
             <p className="text-muted-foreground text-sm leading-relaxed">
-              {batch.description || "No specific description has been provided for this batch. Click edit on the batches page to add one."}
+              {batch.description || "No specific description has been provided for this batch."}
             </p>
           </CardContent>
         </Card>
@@ -103,7 +130,7 @@ export default function BatchDetail() {
               <Users className="h-6 w-6" />
             </div>
             <p className="text-sm text-muted-foreground font-medium">Enrolled Students</p>
-            <p className="text-3xl font-bold text-foreground">{students.length}</p>
+            <p className="text-3xl font-bold text-foreground">{studentsInBatch.length}</p>
           </div>
         </Card>
 
@@ -114,7 +141,9 @@ export default function BatchDetail() {
             </div>
             <p className="text-sm text-muted-foreground font-medium">Avg Attendance</p>
             <p className="text-3xl font-bold text-foreground">
-              {students.length > 0 ? Math.round(students.reduce((acc, curr) => acc + curr.attendance, 0) / students.length) : 0}%
+              {studentsInBatch.length > 0 
+                ? Math.round(studentsInBatch.reduce((acc, curr) => acc + (curr.attendance || 0), 0) / studentsInBatch.length) 
+                : 0}%
             </p>
           </div>
         </Card>
@@ -134,6 +163,7 @@ export default function BatchDetail() {
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
+              {/* Filters */}
               <select className="h-9 px-3 py-1 rounded-md bg-secondary/50 border-0 text-sm focus:ring-2 focus:ring-ring focus:outline-none"
                 value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
                 <option value="All">Class</option>
@@ -173,19 +203,21 @@ export default function BatchDetail() {
                 </TableHeader>
                 <TableBody>
                   {filteredStudents.map((s) => (
-                    <TableRow key={s.id} className="hover:bg-muted/30 transition-colors">
+                    <TableRow key={s._id} className="hover:bg-muted/30 transition-colors">
                       <TableCell className="font-medium pl-6">{s.name}</TableCell>
-                      <TableCell className="text-muted-foreground font-mono text-xs">{s.id}</TableCell>
-                      <TableCell>{s.classLevel}</TableCell>
-                      <TableCell>{s.course}</TableCell>
+                      <TableCell className="text-muted-foreground font-mono text-xs">
+                        {s._id.slice(-6).toUpperCase()}
+                      </TableCell>
+                      <TableCell>{s.classLevel || "N/A"}</TableCell>
+                      <TableCell>{s.course || batch.course}</TableCell>
                       <TableCell>
-                        <span className={`font-semibold ${s.attendance < 75 ? "text-destructive" : "text-success"}`}>
-                          {s.attendance}%
+                        <span className={`font-semibold ${(s.attendance || 0) < 75 ? "text-destructive" : "text-emerald-600"}`}>
+                          {s.attendance || 0}%
                         </span>
                       </TableCell>
                       <TableCell>
                         <Badge variant={s.feesStatus === "Paid" ? "default" : "secondary"}>
-                          {s.feesStatus}
+                          {s.feesStatus || "Pending"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right pr-6">
@@ -197,7 +229,7 @@ export default function BatchDetail() {
                             variant="ghost" 
                             size="icon" 
                             className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                            onClick={() => handleRemoveStudent(s.id, s.name)}
+                            onClick={() => handleRemoveStudent(s._id, s.name)}
                           >
                             <UserMinus className="h-4 w-4" />
                           </Button>

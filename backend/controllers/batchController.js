@@ -3,80 +3,98 @@ const User = require('../models/userSchema');
 const catchAsync = require('../utils/catchAsync');
 const AppError = require('../utils/appError');
 
-// 1. Create New Batch
 exports.createBatch = catchAsync(async (req, res, next) => {
     const { batchName, subject, teacherId, startTime, endTime, days } = req.body;
 
-    // Check if teacher exists and belongs to the same coaching
-    const teacher = await User.findOne({
-        _id: teacherId,
-        coachingId: req.user.coachingId,
-        role: 'TEACHER'
-    });
-
-    if (!teacher) {
-        return next(new AppError('Teacher not found in your coaching.', 404));
+    if (teacherId) {
+        const teacher = await User.findOne({
+            _id: teacherId,
+            coachingId: req.user.coachingId,
+            role: { $in: ['teacher', 'TEACHER'] }
+        });
+        if (!teacher) return next(new AppError('Teacher not found.', 404));
     }
 
     const newBatch = await Batch.create({
         batchName,
         subject,
-        teacherId,
         coachingId: req.user.coachingId,
+        teacherId: teacherId || null,
         timing: { startTime, endTime },
-        days
+        days: days || []
     });
 
-    res.status(201).json({ 
-        status: 'success', 
-        data: newBatch 
+    res.status(201).json({
+        status: 'success',
+        data: newBatch // Provider expects this
     });
 });
 
-// 2. Update/Shift Batch (Modern Syntax)
-exports.updateBatch = catchAsync(async (req, res, next) => {
-    const { batchId } = req.params;
-    const updates = req.body;
-
-    const updatedBatch = await Batch.findOneAndUpdate(
-        { _id: batchId, coachingId: req.user.coachingId },
-        updates,
-        {
-            returnDocument: 'after', // "new: true" ka replacement
-            runValidators: true
-        }
-    );
-
-    if (!updatedBatch) {
-        return next(new AppError('Batch not found with that ID.', 404));
-    }
+exports.getAllBatches = catchAsync(async (req, res, next) => {
+    // Only fetch active batches
+    const batches = await Batch.find({ coachingId: req.user.coachingId, isActive: true })
+        .populate('teacherId', 'name email')
+        .populate('students', 'name email');
 
     res.status(200).json({ 
         status: 'success', 
-        message: "Batch updated!", 
-        data: updatedBatch 
+        data: batches // Changed from data: { batches } to match frontend
     });
 });
 
-// 3. Enroll Student
 exports.enrollStudent = catchAsync(async (req, res, next) => {
     const { batchId, studentId } = req.body;
 
-    // 1. Check if student exists
     const student = await User.findOne({
         _id: studentId,
-        coachingId: req.user.coachingId,
-        role: 'STUDENT'
+        coachingId: req.user.coachingId
     });
 
-    if (!student) {
-        return next(new AppError('Student not found in your coaching.', 404));
-    }
+    if (!student) return next(new AppError('Student not found.', 404));
 
-    // 2. Add student to batch
     const batch = await Batch.findOneAndUpdate(
         { _id: batchId, coachingId: req.user.coachingId },
         { $addToSet: { students: studentId } },
+        { returnDocument: 'after' }
+    );
+
+    res.status(200).json({ status: 'success', data: batch });
+});
+
+exports.updateBatch = catchAsync(async (req, res, next) => {
+    const updatedBatch = await Batch.findOneAndUpdate(
+        { _id: req.params.batchId, coachingId: req.user.coachingId },
+        req.body,
+        { returnDocument: 'after', runValidators: true }
+    );
+
+    if (!updatedBatch) return next(new AppError('Batch not found.', 404));
+
+    res.status(200).json({ status: 'success', data: updatedBatch });
+});
+
+
+// 5. Get Batch By ID
+exports.getBatchById = catchAsync(async (req, res, next) => {
+    const { batchId } = req.params;
+    const batch = await Batch.findOne({ _id: batchId, coachingId: req.user.coachingId })
+        .populate('teacherId', 'name email phone')
+        .populate('students', 'name email phone photo');
+
+    if (!batch) {
+        return next(new AppError('Batch not found.', 404));
+    }
+
+    res.status(200).json({ status: 'success', data: batch });
+});
+
+// 6. Remove Student
+exports.removeStudentFromBatch = catchAsync(async (req, res, next) => {
+    const { batchId, studentId } = req.params;
+
+    const batch = await Batch.findOneAndUpdate(
+        { _id: batchId, coachingId: req.user.coachingId },
+        { $pull: { students: studentId } },
         { returnDocument: 'after' }
     );
 
@@ -84,22 +102,22 @@ exports.enrollStudent = catchAsync(async (req, res, next) => {
         return next(new AppError('Batch not found.', 404));
     }
 
-    res.status(200).json({ 
-        status: 'success', 
-        message: "Student enrolled!", 
-        data: batch 
-    });
+    res.status(200).json({ status: 'success', message: 'Student removed from batch.', data: batch });
 });
 
-// 4. Get All Batches
-exports.getAllBatches = catchAsync(async (req, res, next) => {
-    const batches = await Batch.find({ coachingId: req.user.coachingId })
-        .populate('teacherId', 'name email')
-        .populate('students', 'name email');
+// 7. Delete Batch (Soft Delete)
+exports.deleteBatch = catchAsync(async (req, res, next) => {
+    const { batchId } = req.params;
 
-    res.status(200).json({ 
-        status: 'success', 
-        results: batches.length, 
-        data: batches 
-    });
+    const batch = await Batch.findOneAndUpdate(
+        { _id: batchId, coachingId: req.user.coachingId },
+        { isActive: false },
+        { new: true }
+    );
+
+    if (!batch) {
+        return next(new AppError('Batch not found.', 404));
+    }
+
+    res.status(200).json({ status: 'success', message: 'Batch deactivated successfully.' });
 });

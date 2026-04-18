@@ -4,13 +4,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { X } from "lucide-react";
+import { useUsers } from "@/features/users/UserContext";
 
 export function CreateBatchModal({ open, initialData, onClose, onSubmit }) {
+  const { teachers } = useUsers();
+  
   const [formData, setFormData] = useState({
     name: "",
     classLevel: "",
     course: "",
     timing: "",
+    teacherId: "",
     description: "",
   });
 
@@ -20,10 +24,11 @@ export function CreateBatchModal({ open, initialData, onClose, onSubmit }) {
     if (open) {
       if (initialData) {
         setFormData({
-          name: initialData.name,
-          classLevel: initialData.classLevel,
-          course: initialData.course,
-          timing: initialData.timing,
+          name: initialData.batchName || initialData.name,
+          classLevel: initialData.classLevel || "",
+          course: initialData.course || "",
+          timing: initialData.timing || "",
+          teacherId: initialData.teacherId || "",
           description: initialData.description || "",
         });
       } else {
@@ -32,6 +37,7 @@ export function CreateBatchModal({ open, initialData, onClose, onSubmit }) {
           classLevel: "",
           course: "",
           timing: "",
+          teacherId: "",
           description: "",
         });
       }
@@ -132,15 +138,33 @@ export function CreateBatchModal({ open, initialData, onClose, onSubmit }) {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label>Timing</Label>
-              <Input
-                name="timing"
-                value={formData.timing}
-                onChange={handleChange}
-                placeholder="e.g. 08:00 AM - 10:00 AM"
-              />
-              {errors.timing && <p className="text-sm text-destructive">{errors.timing}</p>}
+            <div className="grid grid-cols-2 gap-4 space-y-0">
+              <div className="space-y-2">
+                <Label>Timing</Label>
+                <Input
+                  name="timing"
+                  value={formData.timing}
+                  onChange={handleChange}
+                  placeholder="e.g. 08:00 AM - 10:00 AM"
+                />
+                {errors.timing && <p className="text-sm text-destructive">{errors.timing}</p>}
+              </div>
+
+              <div className="space-y-2">
+                <Label>Assign Teacher (Optional)</Label>
+                <select
+                  name="teacherId"
+                  className="w-full h-10 px-3 py-2 rounded-md bg-transparent border border-input text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  value={formData.teacherId}
+                  onChange={handleChange}
+                >
+                  <option value="">Select Teacher</option>
+                  {teachers && teachers.map(t => (
+                    <option key={t._id} value={t._id}>{t.name}</option>
+                  ))}
+                </select>
+                {errors.teacherId && <p className="text-sm text-destructive">{errors.teacherId}</p>}
+              </div>
             </div>
 
             <div className="space-y-2">

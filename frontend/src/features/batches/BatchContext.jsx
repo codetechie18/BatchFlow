@@ -1,121 +1,162 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { initialBatches, initialStudents } from "./mockData";
-
-const STORAGE_KEY = "classmate-batch-data-v2";
+import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import API from "../../components/api/axios";
 
 const BatchContext = createContext(null);
 
 export function BatchProvider({ children }) {
-  const [data, setData] = useState(() => {
-    if (typeof window === "undefined") return { batches: initialBatches, students: initialStudents };
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return { batches: initialBatches, students: initialStudents };
+  const [batches, setBatches] = useState([]);
+  const [allStudents, setAllStudents] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchBatches = useCallback(async () => {
     try {
-      return JSON.parse(saved);
-    } catch {
-      return { batches: initialBatches, students: initialStudents };
+      setLoading(true);
+      const res = await API.get("/batches/all");
+      if (res.data.status === "success" && Array.isArray(res.data.data)) {
+        const mappedBatches = res.data.data.map(b => ({
+          ...b,
+          id: b._id,
+          name: b.batchName,
+          course: b.subject,
+          timing: b.timing ? `${b.timing.startTime} - ${b.timing.endTime}` : "N/A",
+          teacher: b.teacherId
+        }));
+        setBatches(mappedBatches);
+
+        const flatStudents = [];
+        res.data.data.forEach(b => {
+          if (b.students) {
+            b.students.forEach(s => {
+              if (!flatStudents.find(existing => existing._id === s._id)) {
+                flatStudents.push({ ...s, batchId: b._id });
+              }
+            });
+          }
+        });
+        setAllStudents(flatStudents);
+      }
+    } catch (err) {
+      console.error("Failed to fetch batches:", err);
+    } finally {
+      setLoading(false);
     }
-  });
+  }, []);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }, [data]);
+  useEffect(() => { fetchBatches(); }, [fetchBatches]);
 
-  // Batch Methods
-  const createBatch = (batchPayload) => {
-    const newBatch = {
-      ...batchPayload,
-      id: `B-${Date.now()}`,
-    };
-    setData((prev) => ({ ...prev, batches: [newBatch, ...prev.batches] }));
+  const createBatch = async (batchPayload) => {
+    try {
+      const [startTime, endTime] = (batchPayload.timing || "09:00 AM - 10:00 AM").split("-").map(s => s.trim());
+      
+      const payload = {
+        batchName: batchPayload.name,
+        subject: batchPayload.course,
+        startTime,
+        endTime,
+        days: batchPayload.days || ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        teacherId: batchPayload.teacherId 
+      };
+
+      const res = await API.post("/batches/create", payload);
+      if (res.data.status === "success") {
+        const b = res.data.data;
+        const newBatch = {
+          ...b,
+          id: b._id,
+          name: b.batchName,
+          course: b.subject,
+          timing: b.timing ? `${b.timing.startTime} - ${b.timing.endTime}` : "N/A",
+          teacher: b.teacherId
+        };
+        setBatches((prev) => [newBatch, ...prev]);
+        return newBatch;
+      }
+    } catch (err) {
+      throw err;
+    }
   };
 
-  const updateBatch = (batchId, batchPayload) => {
-    setData((prev) => ({
-      ...prev,
-      batches: prev.batches.map((b) => (b.id === batchId ? { ...b, ...batchPayload } : b)),
-    }));
+  const updateBatch = async (batchId, batchPayload) => {
+    try {
+      let startTime, endTime;
+      if (batchPayload.timing && batchPayload.timing.includes("-")) {
+        [startTime, endTime] = batchPayload.timing.split("-").map(s => s.trim());
+      } else if (batchPayload.timing) {
+        [startTime, endTime] = ["09:00 AM", "10:00 AM"];
+      }
+      
+      const payload = {
+        batchName: batchPayload.name,
+        subject: batchPayload.course,
+        startTime,
+        endTime,
+        days: batchPayload.days || ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        teacherId: batchPayload.teacherId 
+      };
+
+      const res = await API.patch(`/batches/update/${batchId}`, payload);
+      if (res.data.status === "success") {
+        const b = res.data.data;
+        const updated = {
+          ...b,
+          id: b._id,
+          name: b.batchName,
+          course: b.subject,
+          timing: b.timing ? `${b.timing.startTime} - ${b.timing.endTime}` : "N/A"
+        };
+        setBatches(prev => prev.map(batch => batch.id === batchId ? updated : batch));
+        return updated;
+      }
+    } catch (err) {
+      console.error(err);
+      throw err;
+    }
   };
 
-  const deleteBatch = (batchId) => {
-    setData((prev) => ({
-      ...prev,
-      batches: prev.batches.filter((b) => b.id !== batchId),
-      // Optional: Delete students associated with the batch
-      students: prev.students.filter((s) => s.batchId !== batchId),
-    }));
+  const deleteBatch = async (batchId) => {
+    try {
+      const res = await API.delete(`/batches/delete/${batchId}`);
+      if (res.data.status === "success") {
+        setBatches(prev => prev.filter(b => b.id !== batchId));
+        return true;
+      }
+    } catch (err) {
+      console.error(err);
+      throw err;
+    }
   };
 
-  const getBatchById = (batchId) => {
-    return data.batches.find((b) => b.id === batchId);
+  const addStudentToBatch = async (batchId, studentData) => {
+    try {
+      const res = await API.post("/batches/enroll", { batchId, studentId: studentData.studentId });
+      if (res.data.status === "success") {
+        fetchBatches();
+        return res.data.data;
+      }
+    } catch (err) {
+      console.error(err);
+      throw err;
+    }
   };
 
-  // Student Methods
-  const addStudentToBatch = (batchId, studentPayload) => {
-    // Generate an ID like 2526JEE11A001
-    const year = "2526";
-    const course = studentPayload.course.toUpperCase();
-    const classLevel = studentPayload.classLevel;
-    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-    const generatedId = `${year}${course}${classLevel}A${randomSuffix}`;
-
-    const newStudent = {
-      ...studentPayload,
-      batchId,
-      id: generatedId,
-      attendance: 100, // Dummy initial data
-      feesStatus: "Pending", // Dummy initial data
-    };
-
-    setData((prev) => ({ ...prev, students: [newStudent, ...prev.students] }));
-    
-    return { generatedId, password: "stu@123" };
-  };
-
-  const removeStudent = (studentId) => {
-    setData((prev) => ({
-      ...prev,
-      students: prev.students.filter((s) => s.id !== studentId),
-    }));
-  };
-
-  const getStudentsByBatch = (batchId) => {
-    return data.students.filter((s) => s.batchId === batchId);
-  };
-
-  const updateStudent = (studentId, studentPayload) => {
-    setData((prev) => ({
-      ...prev,
-      students: prev.students.map((s) =>
-        s.id === studentId ? { ...s, ...studentPayload } : s
-      ),
-    }));
+  const removeStudent = async (batchId, studentId) => {
+    try {
+      const res = await API.delete(`/batches/remove-student/${batchId}/${studentId}`);
+      if (res.data.status === "success") {
+        fetchBatches();
+        return true;
+      }
+    } catch (err) {
+      console.error(err);
+      throw err;
+    }
   };
 
   return (
-    <BatchContext.Provider
-      value={{
-        batches: data.batches,
-        allStudents: data.students,
-        createBatch,
-        updateBatch,
-        deleteBatch,
-        getBatchById,
-        addStudentToBatch,
-        removeStudent,
-        getStudentsByBatch,
-        updateStudent,
-      }}
-    >
+    <BatchContext.Provider value={{ batches, allStudents, loading, fetchBatches, createBatch, updateBatch, deleteBatch, addStudentToBatch, removeStudent }}>
       {children}
     </BatchContext.Provider>
   );
 }
 
-export function useBatches() {
-  const context = useContext(BatchContext);
-  if (!context) {
-    throw new Error("useBatches must be used within a BatchProvider");
-  }
-  return context;
-}
+export const useBatches = () => useContext(BatchContext);

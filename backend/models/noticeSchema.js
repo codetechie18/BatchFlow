@@ -13,6 +13,7 @@ const noticeSchema = new mongoose.Schema({
         ref: 'Batch',
         default: null // Null matlab sabke liye, varna specific batch
     },
+    attachmentUrl: { type: String },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
 }, { timestamps: true });
 

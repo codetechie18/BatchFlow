@@ -6,9 +6,11 @@ const { protect, restrictTo } = require('../middlewares/authMiddleware');
 router.use(protect);
 
 // Admin Routes
-router.post('/add', restrictTo('OWNER'), feeController.addFeeRecord);
-router.patch('/mark-paid/:feeId', restrictTo('OWNER'), feeController.markAsPaid);
-router.get('/all', restrictTo('OWNER'), feeController.getAllFees);
+router.post('/add', restrictTo('admin'), feeController.addFeeRecord);
+router.patch('/mark-paid/:feeId', restrictTo('admin'), feeController.markAsPaid);
+router.get('/all', restrictTo('admin'), feeController.getAllFees);
+router.patch('/update-fee/:feeId', restrictTo('admin'), feeController.updateFeeAmount);
+router.delete('/delete-fee/:feeId', restrictTo('admin'), feeController.deleteFeeRecord);
 
 // Student Route
 router.get('/my-status', feeController.getStudentFees);

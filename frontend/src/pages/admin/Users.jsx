@@ -30,8 +30,8 @@ export default function Users() {
   const [copied, setCopied] = useState(false);
 
   // Forms
-  const teacherDefault = { name: "", email: "", phone: "", batchId: "", subject: "" };
-  const studentDefault = { name: "", email: "", phone: "", classLevel: "11", course: "JEE", batchId: "", address: "" };
+  const teacherDefault = { name: "", email: "", phone: "", batchId: "", subject: "", password: "" };
+  const studentDefault = { name: "", email: "", phone: "", classLevel: "11", course: "JEE", batchId: "", address: "", password: "" };
   
   const [teacherForm, setTeacherForm] = useState(teacherDefault);
   const [studentForm, setStudentForm] = useState(studentDefault);
@@ -43,15 +43,20 @@ export default function Users() {
   };
 
   // --- TEACHER handlers ---
-  const handleTeacherSubmit = (e) => {
+  const handleTeacherSubmit = async (e) => {
     e.preventDefault();
     if (editingId) {
-      updateTeacher(editingId, teacherForm);
+      await updateTeacher(editingId, teacherForm);
       setIsTeacherModalOpen(false);
     } else {
-      const creds = addTeacher(teacherForm);
-      setIsTeacherModalOpen(false);
-      setCredentialsModal({ isOpen: true, id: creds.generatedId, password: creds.password, role: "Teacher" });
+      try {
+        const creds = await addTeacher(teacherForm);
+        setIsTeacherModalOpen(false);
+        setCredentialsModal({ isOpen: true, id: creds.generatedId, password: creds.password, role: "Teacher" });
+      } catch (err) {
+        alert(err.response?.data?.message || err.message || "Failed to add teacher");
+        return;
+      }
     }
     setTeacherForm(teacherDefault);
     setEditingId(null);
@@ -59,21 +64,26 @@ export default function Users() {
 
   const openEditTeacher = (t) => {
     setTeacherForm({ name: t.name, email: t.email, phone: t.phone, batchId: t.batchId, subject: t.subject || "" });
-    setEditingId(t.id);
+    setEditingId(t._id);
     setIsTeacherModalOpen(true);
   };
 
   // --- STUDENT handlers ---
-  const handleStudentSubmit = (e) => {
+  const handleStudentSubmit = async (e) => {
     e.preventDefault();
     if (editingId) {
-      updateStudent(editingId, studentForm);
+      await updateStudent(editingId, studentForm);
       setIsStudentModalOpen(false);
     } else {
-      const { batchId, ...rest } = studentForm;
-      const creds = addStudent(batchId, rest);
-      setIsStudentModalOpen(false);
-      setCredentialsModal({ isOpen: true, id: creds.generatedId, password: creds.password, role: "Student" });
+      try {
+        const { batchId, ...rest } = studentForm;
+        const creds = await addStudent(batchId, rest);
+        setIsStudentModalOpen(false);
+        setCredentialsModal({ isOpen: true, id: creds.generatedId, password: creds.password, role: "Student" });
+      } catch (err) {
+        alert(err.response?.data?.message || err.message || "Failed to add student");
+        return;
+      }
     }
     setStudentForm(studentDefault);
     setEditingId(null);
@@ -81,16 +91,16 @@ export default function Users() {
 
   const openEditStudent = (s) => {
     setStudentForm({ name: s.name, email: s.email, phone: s.phone, classLevel: s.classLevel, course: s.course, batchId: s.batchId, address: s.address || "" });
-    setEditingId(s.id);
+    setEditingId(s._id);
     setIsStudentModalOpen(true);
   };
 
-  const filteredTeachers = teachers.filter(t => t.name.toLowerCase().includes(searchQuery.toLowerCase()) || t.id.toLowerCase().includes(searchQuery.toLowerCase()));
-  const filteredStudents = students.filter(s => s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.id.toLowerCase().includes(searchQuery.toLowerCase()));
+  const filteredTeachers = teachers.filter(t => t.name.toLowerCase().includes(searchQuery.toLowerCase()) || (t._id && t._id.toLowerCase().includes(searchQuery.toLowerCase())));
+  const filteredStudents = students.filter(s => s.name.toLowerCase().includes(searchQuery.toLowerCase()) || (s._id && s._id.toLowerCase().includes(searchQuery.toLowerCase())));
 
   const getBatchName = (batchId) => {
-    const b = batches.find(x => x.id === batchId);
-    return b ? b.name : "Unassigned";
+    const b = batches.find(x => x._id === batchId);
+    return b ? b.batchName || b.name : "Unassigned";
   };
 
   return (
@@ -164,12 +174,12 @@ export default function Users() {
               </thead>
               <tbody className="divide-y divide-border">
                 {filteredTeachers.map(t => (
-                  <tr key={t.id} className="hover:bg-muted/30 transition-colors">
+                  <tr key={t._id} className="hover:bg-muted/30 transition-colors">
                     <td className="px-4 py-3 font-medium flex items-center gap-2">
                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs uppercase">{t.name.substring(0,2)}</div>
                        {t.name}
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">{t.id}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{t._id}</td>
                     <td className="px-4 py-3 text-muted-foreground">{t.email}<br/><span className="text-xs">{t.phone}</span></td>
                     <td className="px-4 py-3"><Badge variant="outline">{t.subject || "N/A"}</Badge></td>
                     <td className="px-4 py-3">{getBatchName(t.batchId)}</td>
@@ -177,7 +187,7 @@ export default function Users() {
                       <Button variant="ghost" size="icon" onClick={() => openEditTeacher(t)} className="h-8 w-8 text-muted-foreground hover:text-foreground">
                         <Pencil className="h-4 w-4" />
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => deleteTeacher(t.id)} className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                      <Button variant="ghost" size="icon" onClick={() => deleteTeacher(t._id)} className="h-8 w-8 text-muted-foreground hover:text-destructive">
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </td>
@@ -204,12 +214,12 @@ export default function Users() {
               </thead>
               <tbody className="divide-y divide-border">
                 {filteredStudents.map(s => (
-                  <tr key={s.id} className="hover:bg-muted/30 transition-colors">
+                  <tr key={s._id} className="hover:bg-muted/30 transition-colors">
                     <td className="px-4 py-3 font-medium flex items-center gap-2">
                        <div className="h-8 w-8 rounded-full bg-success/10 flex items-center justify-center text-success font-bold text-xs uppercase">{s.name.substring(0,2)}</div>
                        {s.name}
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">{s.id}</td>
+                    <td className="px-4 py-3 text-muted-foreground">{s._id}</td>
                     <td className="px-4 py-3">{getBatchName(s.batchId)}</td>
                     <td className="px-4 py-3 text-muted-foreground">{s.classLevel} - {s.course}</td>
                     <td className="px-4 py-3">
@@ -221,7 +231,7 @@ export default function Users() {
                       <Button variant="ghost" size="icon" onClick={() => openEditStudent(s)} className="h-8 w-8 text-muted-foreground hover:text-foreground">
                         <Pencil className="h-4 w-4" />
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => deleteStudent(s.id)} className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                      <Button variant="ghost" size="icon" onClick={() => deleteStudent(s._id)} className="h-8 w-8 text-muted-foreground hover:text-destructive">
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </td>
@@ -252,10 +262,13 @@ export default function Users() {
                 <label className="text-xs text-muted-foreground">Assigned Batch</label>
                 <select className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={teacherForm.batchId} onChange={e => setTeacherForm({...teacherForm, batchId: e.target.value})}>
                   <option value="" disabled>Select a Batch (Optional)</option>
-                  {batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+                  {batches.map(b => <option key={b._id} value={b._id}>{b.batchName}</option>)}
                 </select>
               </div>
-              <Input placeholder="Subject (Optional)" value={teacherForm.subject} onChange={e => setTeacherForm({...teacherForm, subject: e.target.value})} />
+              <div className="grid grid-cols-2 gap-4">
+                <Input placeholder="Subject (Optional)" value={teacherForm.subject} onChange={e => setTeacherForm({...teacherForm, subject: e.target.value})} />
+                <Input placeholder="Password *" type="text" required value={teacherForm.password} onChange={e => setTeacherForm({...teacherForm, password: e.target.value})} />
+              </div>
               <div className="pt-2 flex justify-end gap-2">
                  <Button type="button" variant="ghost" onClick={() => setIsTeacherModalOpen(false)}>Cancel</Button>
                  <Button type="submit">Save Teacher</Button>
@@ -278,7 +291,10 @@ export default function Users() {
                 <Input placeholder="Full Name *" required value={studentForm.name} onChange={e => setStudentForm({...studentForm, name: e.target.value})} />
                 <Input placeholder="Phone Number *" required value={studentForm.phone} onChange={e => setStudentForm({...studentForm, phone: e.target.value})} />
               </div>
-              <Input placeholder="Email Address *" type="email" required value={studentForm.email} onChange={e => setStudentForm({...studentForm, email: e.target.value})} />
+              <div className="grid grid-cols-2 gap-4">
+                <Input placeholder="Email Address *" type="email" required value={studentForm.email} onChange={e => setStudentForm({...studentForm, email: e.target.value})} />
+                <Input placeholder="Password *" type="text" required value={studentForm.password} onChange={e => setStudentForm({...studentForm, password: e.target.value})} />
+              </div>
               <Input placeholder="Home Address (Optional)" value={studentForm.address} onChange={e => setStudentForm({...studentForm, address: e.target.value})} />
               
               <div className="grid grid-cols-3 gap-4 pt-2">
@@ -302,7 +318,7 @@ export default function Users() {
                   <label className="text-xs text-muted-foreground">Assign Batch *</label>
                   <select required className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={studentForm.batchId} onChange={e => setStudentForm({...studentForm, batchId: e.target.value})}>
                     <option value="" disabled>Select Batch</option>
-                    {batches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+                    {batches.map(b => <option key={b._id} value={b._id}>{b.batchName}</option>)}
                   </select>
                 </div>
               </div>
