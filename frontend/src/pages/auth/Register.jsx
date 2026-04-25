@@ -1,4 +1,5 @@
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { useNavigate, Link } from "react-router-dom";
 import { GraduationCap, User, Mail, Lock, Phone, ArrowRight, Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,11 +23,13 @@ export default function Register() {
       const response = await API.post("/auth/signup-owner", formData);
       
       if (response.data.status === "success") {
-        alert("Account created! Redirecting to login...");
+        toast.success("Account created! Redirecting to login...");
         navigate("/login");
       }
     } catch (err) {
-      setError(err.response?.data?.message || "Registration failed. Try a different email.");
+      const msg = err.response?.data?.message || "Registration failed. Try a different email.";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }

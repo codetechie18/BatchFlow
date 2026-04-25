@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import toast from "react-hot-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -100,8 +101,10 @@ const Announcements = () => {
 
     if (editingId) {
       updateAnnouncement(editingId, form);
+      toast.success("Announcement updated!");
     } else {
       addAnnouncement(form);
+      toast.success("Broadcast sent successfully!");
     }
 
     setIsModalOpen(false);
@@ -280,7 +283,10 @@ const Announcements = () => {
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => deleteAnnouncement(a.id)}
+                    onClick={() => {
+                      deleteAnnouncement(a.id);
+                      toast.success("Announcement deleted");
+                    }}
                     className="h-8 w-8 text-muted-foreground hover:text-destructive"
                   >
                     <Trash2 className="h-4 w-4" />

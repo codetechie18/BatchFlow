@@ -1,4 +1,5 @@
 import { useState, useDeferredValue, useMemo } from "react";
+import toast from "react-hot-toast";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Users, Clock, GraduationCap, Search, UserPlus, Eye, UserMinus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -74,9 +75,10 @@ export default function BatchDetail() {
     try {
       const result = await addStudent(batch._id, studentData);
       await fetchBatches(); // Re-fetch to update allStudents with the new enrollment
+      toast.success("Student added successfully!");
       return result;
     } catch (err) {
-      alert("Failed to add student. Please try again.");
+      toast.error("Failed to add student. Please try again.");
       throw err;
     }
   };
@@ -84,6 +86,7 @@ export default function BatchDetail() {
   const handleRemoveStudent = (studentId, studentName) => {
     if (window.confirm(`Are you sure you want to remove ${studentName} from this batch?`)) {
       removeStudent(batch._id, studentId);
+      toast.success("Student removed from batch");
     }
   };
 

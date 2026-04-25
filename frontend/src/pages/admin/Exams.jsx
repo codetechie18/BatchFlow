@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import toast from "react-hot-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -148,8 +149,10 @@ const Exams = () => {
 
     if (editingExamId) {
       updateExam(editingExamId, form);
+      toast.success("Exam schedule updated!");
     } else {
       addExam(form);
+      toast.success("Exam scheduled successfully!");
     }
 
     setIsModalOpen(false);
@@ -303,7 +306,10 @@ const Exams = () => {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => deleteExam(e.id)}
+                          onClick={() => {
+                            deleteExam(e.id);
+                            toast.success("Exam record deleted");
+                          }}
                           className="h-8 w-8 text-muted-foreground hover:text-destructive"
                         >
                           <Trash2 className="h-4 w-4" />

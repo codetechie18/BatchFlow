@@ -69,3 +69,18 @@ exports.getMyCoaching = catchAsync(async (req, res, next) => {
         data: coaching || null
     });
 });
+
+exports.deleteCoaching = catchAsync(async (req, res, next) => {
+    // Note: findByIdAndDelete ya findOneAndDelete hi 'pre' hook trigger karenge
+    const coaching = await Coaching.findOneAndDelete({ ownerId: req.user.id });
+
+    if (!coaching) {
+        return next(new AppError('Koi coaching profile nahi mili jise delete kiya ja sake.', 404));
+    }
+
+    // Response bhejne se pehle hook background mein students/batches saaf kar dega
+    res.status(204).json({
+        status: 'success',
+        data: null
+    });
+});

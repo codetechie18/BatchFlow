@@ -66,3 +66,24 @@ exports.login = catchAsync(async (req, res, next) => {
         }
     });
 });
+
+exports.updatePassword = catchAsync(async (req, res, next) => {
+    const user = await User.findById(req.user.id).select('+password');
+
+    // 2. Check karo agar current password sahi hai
+    if (!(await user.correctPassword(req.body.currentPassword, user.password))) {
+        return next(new AppError('Your old password is wrong.', 401));
+    }
+
+    // 3. Naya password set karo aur save karo
+    user.password = req.body.newPassword;
+    user.passwordConfirm = req.body.confirmPassword;
+    await user.save(); // .save() karne se password encryption hook trigger hoga
+
+    // 4. Naya JWT token bhejo
+    const token = signToken(user._id);
+    res.status(200).json({
+        status: 'success',
+        token
+    });
+});

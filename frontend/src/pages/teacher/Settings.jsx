@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Settings as SettingsIcon, Bell, Lock, Key } from "lucide-react";
 
@@ -54,7 +55,7 @@ export default function Settings() {
       </Card>
       
       <div className="flex justify-end pt-2">
-         <Button>Save Settings</Button>
+         <Button onClick={() => toast.success("Settings saved successfully!")}>Save Settings</Button>
       </div>
     </div>
   );

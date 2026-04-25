@@ -1,4 +1,5 @@
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,14 +48,16 @@ export default function Users() {
     e.preventDefault();
     if (editingId) {
       await updateTeacher(editingId, teacherForm);
+      toast.success("Teacher updated successfully!");
       setIsTeacherModalOpen(false);
     } else {
       try {
         const creds = await addTeacher(teacherForm);
         setIsTeacherModalOpen(false);
         setCredentialsModal({ isOpen: true, id: creds.generatedId, password: creds.password, role: "Teacher" });
+        toast.success("Teacher added successfully!");
       } catch (err) {
-        alert(err.response?.data?.message || err.message || "Failed to add teacher");
+        toast.error(err.response?.data?.message || err.message || "Failed to add teacher");
         return;
       }
     }
@@ -73,6 +76,7 @@ export default function Users() {
     e.preventDefault();
     if (editingId) {
       await updateStudent(editingId, studentForm);
+      toast.success("Student updated successfully!");
       setIsStudentModalOpen(false);
     } else {
       try {
@@ -80,8 +84,9 @@ export default function Users() {
         const creds = await addStudent(batchId, rest);
         setIsStudentModalOpen(false);
         setCredentialsModal({ isOpen: true, id: creds.generatedId, password: creds.password, role: "Student" });
+        toast.success("Student registered successfully!");
       } catch (err) {
-        alert(err.response?.data?.message || err.message || "Failed to add student");
+        toast.error(err.response?.data?.message || err.message || "Failed to add student");
         return;
       }
     }

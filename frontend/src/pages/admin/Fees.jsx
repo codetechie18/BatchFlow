@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import toast from "react-hot-toast";
 import {
   Table,
   TableBody,
@@ -128,7 +129,7 @@ const Fees = () => {
             Monitor fee collections, pending payments, and revenue.
           </p>
         </div>
-        <Button variant="outline" className="self-start gap-1.5">
+        <Button variant="outline" className="self-start gap-1.5" onClick={() => toast.success("Fee report exported!")}>
           <Download className="h-4 w-4" />
           Export Report
         </Button>

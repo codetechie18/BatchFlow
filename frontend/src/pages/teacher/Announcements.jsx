@@ -1,4 +1,5 @@
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { useAuth } from "@/context/AuthContext";
 import { useAnnouncements } from "@/features/announcements/AnnouncementContext";
 import { Card, CardContent } from "@/components/ui/card";
@@ -38,8 +39,10 @@ export default function Announcements() {
     
     if (editingId) {
       updateAnnouncement(editingId, payload);
+      toast.success("Notice updated!");
     } else {
       addAnnouncement(payload);
+      toast.success("Notice published!");
     }
     setIsModalOpen(false);
     setForm(defaultForm);
@@ -96,7 +99,7 @@ export default function Announcements() {
                   <Button variant="ghost" size="icon" onClick={() => handleEdit(a)} className="h-8 w-8 text-muted-foreground hover:text-foreground">
                     <Pencil className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => deleteAnnouncement(a.id)} className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                  <Button variant="ghost" size="icon" onClick={() => { deleteAnnouncement(a.id); toast.success("Notice deleted"); }} className="h-8 w-8 text-muted-foreground hover:text-destructive">
                     <Trash2 className="h-4 w-4" />
                   </Button>
                </div>

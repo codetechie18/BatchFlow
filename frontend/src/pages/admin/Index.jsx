@@ -22,12 +22,13 @@ const Index = () => {
 
       {/* Coaching summary card + metric cards in a responsive grid */}
       <div className="grid gap-6 xl:grid-cols-4">
-        <div className="xl:col-span-1">
-          <CoachingCard />
-        </div>
         <div className="xl:col-span-3">
           <MetricCards />
         </div>
+        <div className="xl:col-span-1">
+          <CoachingCard />
+        </div>
+        
       </div>
 
       <ChartsSection />

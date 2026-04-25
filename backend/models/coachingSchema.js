@@ -72,4 +72,26 @@ coachingSchema.virtual('totalStudents', {
     count: true
 });
 
+
+
+// Coaching delete hone se pehle uske students aur teachers ko delete karna
+coachingSchema.pre('findOneAndDelete', async function(next) {
+    // 1. Pehle us document ko dhoondo jo delete hone wala hai
+    const docToDelete = await this.model.findOne(this.getQuery());
+    
+    if (docToDelete) {
+        const User = mongoose.model('User');
+        const Batch = mongoose.model('Batch');
+        
+        // 2. Parallel mein delete karo taaki speed fast rahe
+        await Promise.all([
+            User.deleteMany({ coachingId: docToDelete._id }),
+            Batch.deleteMany({ coachingId: docToDelete._id })
+        ]);
+        
+        console.log(`✅ Success: Coaching ${docToDelete.name} uda di gayi aur uske saare students/batches saaf ho gaye.`);
+    }
+    next();
+});
+
 module.exports = mongoose.model('Coaching', coachingSchema);

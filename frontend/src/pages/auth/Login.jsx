@@ -1,4 +1,5 @@
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { GraduationCap, Loader2, Mail, Lock } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -38,12 +39,13 @@ export default function Login() {
       localStorage.setItem("classmate_user", JSON.stringify(data));
 
       // 3. Sabse important: Navigate karne se pehle state update 
-      // Agar useAuth() use kar rahe ho toh use call karo, 
-      // nahi toh seedha hard reload maaro navigate ke baad
+      toast.success("Login successful!");
       window.location.href = "/"; // Ye redirect bhi karega aur state bhi fresh kar dega
     }
   } catch (err) {
-    setError(err.response?.data?.message || "Invalid credentials.");
+    const msg = err.response?.data?.message || "Invalid credentials.";
+    setError(msg);
+    toast.error(msg);
   } finally {
     setLoading(false);
   }

@@ -1,4 +1,5 @@
 import { useState, useDeferredValue } from "react";
+import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { Plus, Search, Layers, Users, Clock, GraduationCap, Eye, Trash2, Edit } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,8 +42,10 @@ export default function Batches() {
   const handleCreateOrUpdate = (formData) => {
     if (editingBatch) {
       updateBatch(editingBatch.id, formData);
+      toast.success("Batch updated successfully!");
     } else {
       createBatch(formData);
+      toast.success("Batch created successfully!");
     }
     setEditingBatch(null);
   };
@@ -60,6 +63,7 @@ export default function Batches() {
   const handleDelete = (id, name) => {
     if (window.confirm(`Are you sure you want to delete the batch "${name}"? This action cannot be undone.`)) {
       deleteBatch(id);
+      toast.success("Batch deleted successfully!");
     }
   };
 

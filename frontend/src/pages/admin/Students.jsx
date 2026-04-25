@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Search, Plus, Pencil, Trash2, Users, X, Save } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useBatches } from "@/features/batches/BatchContext";
+import toast from "react-hot-toast";
 
 const Students = () => {
   const { allStudents, batches, addStudentToBatch, removeStudent, updateStudent } = useBatches();
@@ -92,7 +93,7 @@ const Students = () => {
         attendance: Number(form.attendance),
         feesStatus: form.feesStatus,
       });
-      // Optionally reset editing state
+      toast.success("Student details updated!");
     } else {
       addStudentToBatch(form.batchId, {
         name: form.name,
@@ -105,6 +106,7 @@ const Students = () => {
         feesStatus: form.feesStatus,
         admissionDate: new Date().toISOString(),
       });
+      toast.success("Student added to batch!");
     }
 
     setIsModalOpen(false);
@@ -241,7 +243,10 @@ const Students = () => {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => removeStudent(s.id)}
+                          onClick={() => {
+                            removeStudent(s.id);
+                            toast.success("Student removed successfully!");
+                          }}
                           className="h-8 w-8 text-muted-foreground hover:text-destructive"
                         >
                           <Trash2 className="h-4 w-4" />

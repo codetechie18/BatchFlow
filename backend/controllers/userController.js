@@ -87,13 +87,29 @@ exports.deleteUser = catchAsync(async (req, res, next) => {
 
     // B. Cascading Delete (Sari jagah se data saaf karo)
     await Promise.all([
-        Attendance.deleteMany({ 'records.studentId': userId }), // Attendance records
-        Fee.deleteMany({ studentId: userId }),                 // Fee records
-        Marks.updateMany(                                      // Marks array se delete
+        // 1. Attendance records se student ko hatao (Pura document mat delete karo!)
+        Attendance.updateMany(
+            { 'records.studentId': userId },
+            { $pull: { records: { studentId: userId } } }
+        ),
+        // 2. Fee records delete karo (Ye student specific hain)
+        Fee.deleteMany({ studentId: userId }),
+        // 3. Marks array se student ka result nikalo
+        Marks.updateMany(                                      
             {}, 
             { $pull: { results: { studentId: userId } } } 
         ),
-        User.findByIdAndDelete(userId)                        // Main User
+        // 4. Batches se clean up (Student array se pull aur Teacher field clear)
+        Batch.updateMany(
+            { students: userId },
+            { $pull: { students: userId } }
+        ),
+        Batch.updateMany(
+            { teacherId: userId },
+            { $set: { teacherId: null } }
+        ),
+        // 5. Main User delete
+        User.findByIdAndDelete(userId)
     ]);
 
     res.status(204).json({

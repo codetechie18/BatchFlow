@@ -1,4 +1,5 @@
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { useAuth } from "@/context/AuthContext";
 import { useUsers } from "@/features/users/UserContext";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,6 +27,7 @@ export default function Attendance() {
     if (status === 'absent') newAtt = Math.max(0, newAtt - 3);
     
     updateStudent(studentId, { attendance: newAtt });
+    toast.success(`Marked as ${status === 'present' ? 'Present' : 'Absent'}`);
   };
 
   return (

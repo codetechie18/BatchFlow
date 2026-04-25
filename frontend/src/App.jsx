@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { Toaster } from 'react-hot-toast';
 import DashboardLayout from "@/components/dashboard/DashboardLayout";
 import TeacherLayout from "@/components/teacher/TeacherLayout";
 import RequireAuth from "@/components/auth/RequireAuth";
@@ -46,6 +47,13 @@ const App = () => {
           <AuthProvider>
             <ExamProvider>
               <AnnouncementProvider>
+                <Toaster position="top-right" reverseOrder={false} toastOptions={{
+                  duration: 3000,
+                  style: {
+                    background: '#333',
+                    color: '#fff',
+                  },
+                }}/>
                 <BrowserRouter>
                   <Routes>
                     <Route path="/login" element={<Login />} />

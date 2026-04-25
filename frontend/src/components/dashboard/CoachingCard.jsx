@@ -24,21 +24,8 @@ export function CoachingCard() {
 
       <div className="p-5">
         {/* Header row */}
-        <div className="flex items-start justify-between mb-4">
-          <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              Coaching Institute
-            </h3>
-            {!isEmpty && (
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {profile.courses.join(" • ")}
-              </p>
-            )}
-          </div>
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-            <Building2 className="h-4 w-4 text-primary" />
-          </div>
-        </div>
+        
+        
 
         {isEmpty ? (
           /* Empty state */
@@ -79,11 +66,17 @@ export function CoachingCard() {
               <div className="min-w-0">
                 <p className="truncate text-base font-bold text-foreground">{profile.name}</p>
                 <p className="truncate text-sm text-muted-foreground">{profile.owner}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                {profile.courses.join(" • ")}
+              </p>
               </div>
+              
+             
+
             </div>
 
             {/* Stats row */}
-            <div className="grid grid-cols-2 gap-3 mb-4">
+            {/* <div className="grid grid-cols-2 gap-3 mb-4">
               <div className="flex items-center gap-2.5 rounded-xl bg-blue-50 px-3 py-3">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100">
                   <Users className="h-4 w-4 text-blue-600" />
@@ -106,7 +99,7 @@ export function CoachingCard() {
                   <p className="text-xs text-emerald-500 mt-0.5">Batches</p>
                 </div>
               </div>
-            </div>
+            </div> */}
 
             {/* View Profile CTA */}
             <button
