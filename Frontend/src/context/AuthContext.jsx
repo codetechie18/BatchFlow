@@ -6,7 +6,7 @@ const AuthContext = createContext()
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
-  const { teachers } = useUsers()
+  const { teachers, students } = useUsers()
 
   useEffect(() => {
     // Check if user is already logged in
@@ -18,32 +18,67 @@ export const AuthProvider = ({ children }) => {
   }, [])
 
   const login = (idOrEmail, password) => {
-    // Admin bypass explicitly
-    if (idOrEmail === 'admin' && password === 'admin') {
-      const adminUser = {
-        id: 'ADMIN-01',
-        name: 'Administrator',
-        role: 'admin',
-        loginTime: new Date()
+    if (!idOrEmail || !password) {
+      return { success: false, message: "Please provide both ID/Email and Password." };
+    }
+
+    const cleanInput = idOrEmail.trim().toLowerCase();
+
+    // 1. Admin setup
+    const adminUser = {
+      id: 'ADMIN-01',
+      studentId: 'admin',
+      email: 'admin',
+      name: 'Administrator',
+      role: 'admin',
+      password: 'admin',
+    };
+
+    // 2. Combine all users
+    const allUsers = [adminUser, ...teachers, ...students];
+    
+    // Debug Logs
+    console.log("=== LOGIN DEBUG ===");
+    console.log("Input:", { cleanInput, password });
+    console.log("Total Users Loaded:", allUsers.length);
+    console.log("Students Count:", students.length);
+    console.log("Teachers Count:", teachers.length);
+
+    // 3. Find matched user
+    const matchedUser = allUsers.find((u) => {
+      // Safely lowercase all comparable fields
+      const uId = (u.id || "").toLowerCase();
+      const uStudentId = (u.studentId || "").toLowerCase();
+      const uEmail = (u.email || "").toLowerCase();
+
+      const isIdMatch = uId === cleanInput || uStudentId === cleanInput || uEmail === cleanInput;
+      
+      // Strict equality for password, allowing fallback for legacy students without password
+      const isPasswordMatch = u.password === password || (u.role === "student" && !u.password && password === "stu@123");
+
+      return isIdMatch && isPasswordMatch;
+    });
+
+    console.log("Matched User:", matchedUser);
+    console.log("==================");
+
+    // 4. Handle result
+    if (matchedUser) {
+      // Ensure role is consistently applied
+      const userToSave = { ...matchedUser, loginTime: new Date() };
+      
+      // Fallback for role if it was somehow missing
+      if (!userToSave.role) {
+         if (teachers.some(t => t.id === userToSave.id)) userToSave.role = "teacher";
+         else userToSave.role = "student";
       }
-      localStorage.setItem('classmate_user', JSON.stringify(adminUser))
-      setUser(adminUser)
-      return { success: true, user: adminUser }
+
+      localStorage.setItem('classmate_user', JSON.stringify(userToSave));
+      setUser(userToSave);
+      return { success: true, user: userToSave };
     }
 
-    // Check Teachers specifically
-    const foundTeacher = teachers.find(
-      (t) => (t.id === idOrEmail || t.email === idOrEmail) && t.password === password
-    )
-
-    if (foundTeacher) {
-      const teacherUser = { ...foundTeacher, role: 'teacher', loginTime: new Date() }
-      localStorage.setItem('classmate_user', JSON.stringify(teacherUser))
-      setUser(teacherUser)
-      return { success: true, user: teacherUser }
-    }
-
-    return { success: false, message: "Invalid credentials." }
+    return { success: false, message: "Invalid credentials. Please check your ID/Email and Password." };
   }
 
   const logout = () => {

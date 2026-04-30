@@ -63,8 +63,11 @@ export function BatchProvider({ children }) {
       ...studentPayload,
       batchId,
       id: generatedId,
+      studentId: generatedId, // alias for consistency
+      role: "student", // explicitly add role
       attendance: 100, // Dummy initial data
       feesStatus: "Pending", // Dummy initial data
+      password: "stu@123", // Set default password
     };
 
     setData((prev) => ({ ...prev, students: [newStudent, ...prev.students] }));

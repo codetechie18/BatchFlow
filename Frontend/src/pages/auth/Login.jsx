@@ -26,6 +26,7 @@ export default function Login() {
     if (success) {
       if (user.role === "admin") navigate("/");
       else if (user.role === "teacher") navigate("/teacher/dashboard");
+      else if (user.role === "student") navigate("/student/dashboard");
       else navigate("/student-portal"); // Default generic redirect fallback
     } else {
       setError(message || "Invalid credentials.");

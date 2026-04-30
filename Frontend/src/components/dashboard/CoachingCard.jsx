@@ -19,7 +19,7 @@ export function CoachingCard() {
       {/* Gradient banner */}
       <div
         className="h-2 w-full"
-        style={{ background: "linear-gradient(90deg,hsl(217,91%,60%),hsl(262,83%,58%))" }}
+        style={{ background: "linear-gradient(90deg,hsla(218, 5%, 54%, 0.56),hsla(262, 9%, 82%, 1.00))" }}
       />
 
       <div className="p-5">

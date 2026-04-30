@@ -65,6 +65,10 @@ export const ExamProvider = ({ children }) => {
     .filter((e) => new Date(e.date) >= new Date(new Date().setHours(0,0,0,0)))
     .sort((a, b) => new Date(a.date) - new Date(b.date));
 
+  const pastExams = exams
+    .filter((e) => new Date(e.date) < new Date(new Date().setHours(0,0,0,0)))
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+
   return (
     <ExamContext.Provider
       value={{
@@ -73,6 +77,7 @@ export const ExamProvider = ({ children }) => {
         updateExam,
         deleteExam,
         upcomingExams,
+        pastExams,
       }}
     >
       {children}
