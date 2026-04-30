@@ -1,7 +1,7 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
 
-const MONGO_URI = process.env.MONGO_URI || "mongodb+srv://sj0855530_db_user:XQeW5Z5aobiQnKe3@smart.nvhld3g.mongodb.net/?appName=smart";
+const MONGO_URI = process.env.MONGO_URI;
 
 const coachingId = new mongoose.Types.ObjectId("69e485da6562039e7e629fbb");
 const hashedPasswordTeacher = "$2b$12$XlItpenqb1T6DEM5cOgu1eIxqcy12QBezzE1UcjGW8JPsi0lSO7je"; // from Sakshi example
