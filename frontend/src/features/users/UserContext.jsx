@@ -32,10 +32,7 @@ export const UserProvider = ({ children }) => {
     try {
       // Setup payload matching backend userSchema
       const payload = {
-        name: teacherPayload.name,
-        email: teacherPayload.email,
-        phone: teacherPayload.phone,
-        password: teacherPayload.password, 
+        ...teacherPayload,
         role: "teacher"
       };
 
@@ -75,9 +72,8 @@ export const UserProvider = ({ children }) => {
 
   const deleteTeacher = async (id) => {
     try {
-      // Using deactivate route instead of hard delete for better integrity
-      await API.patch(`/users/deactivate/${id}`);
-      setTeachers((prev) => prev.filter((t) => t._id !== id));
+      await API.delete(`/users/delete-user/${id}`);
+      setTeachers((prev) => prev.filter((t) => (t._id || t.id) !== id));
     } catch (err) {
       console.error("Delete teacher failed:", err);
     }
@@ -89,10 +85,7 @@ export const UserProvider = ({ children }) => {
       // The old form had classLevel, course. New backend just takes basic details
       // If we enroll to batch, we must hit batch API later, but first create user:
       const payload = {
-        name: studentPayload.name,
-        email: studentPayload.email,
-        phone: studentPayload.phone,
-        password: studentPayload.password, 
+        ...studentPayload,
         role: "student"
       };
 
@@ -127,8 +120,8 @@ export const UserProvider = ({ children }) => {
 
   const deleteStudent = async (id) => {
     try {
-      await API.patch(`/users/deactivate/${id}`);
-      setStudents((prev) => prev.filter((s) => s._id !== id));
+      await API.delete(`/users/delete-user/${id}`);
+      setStudents((prev) => prev.filter((s) => (s._id || s.id) !== id));
     } catch (err) {
       console.error("Delete student failed:", err);
     }

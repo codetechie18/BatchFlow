@@ -13,10 +13,12 @@ import { Input } from "@/components/ui/input";
 import { Search, Plus, Pencil, Trash2, Users, X, Save } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useBatches } from "@/features/batches/BatchContext";
+import { useUsers } from "@/features/users/UserContext";
 import toast from "react-hot-toast";
 
 const Students = () => {
-  const { allStudents, batches, addStudentToBatch, removeStudent, updateStudent } = useBatches();
+  const { batches, removeStudent: removeFromBatch } = useBatches();
+  const { students: allStudents, addStudent, updateStudent, deleteStudent } = useUsers();
   const [search, setSearch] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingStudentId, setEditingStudentId] = useState(null);
@@ -31,6 +33,7 @@ const Students = () => {
     address: "",
     attendance: 100,
     feesStatus: "Pending",
+    password: "",
   };
 
   // Form state
@@ -62,6 +65,7 @@ const Students = () => {
       address: student.address || "",
       attendance: student.attendance !== undefined ? student.attendance : 100,
       feesStatus: student.feesStatus || student.feeStatus || "Pending",
+      password: "", // Leave blank on edit unless we want to reset
     });
     setEditingStudentId(student.id);
     setIsModalOpen(true);
@@ -75,6 +79,7 @@ const Students = () => {
     if (!form.batchId) newErrors.batchId = "Required";
     if (!form.phone) newErrors.phone = "Required";
     if (!form.email) newErrors.email = "Required";
+    if (!editingStudentId && !form.password) newErrors.password = "Required";
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -95,7 +100,7 @@ const Students = () => {
       });
       toast.success("Student details updated!");
     } else {
-      addStudentToBatch(form.batchId, {
+      addStudent(form.batchId, {
         name: form.name,
         classLevel: form.classLevel,
         course: form.course,
@@ -104,9 +109,9 @@ const Students = () => {
         address: form.address,
         attendance: Number(form.attendance),
         feesStatus: form.feesStatus,
-        admissionDate: new Date().toISOString(),
+        password: form.password,
       });
-      toast.success("Student added to batch!");
+      toast.success("Student added successfully!");
     }
 
     setIsModalOpen(false);
@@ -205,7 +210,7 @@ const Students = () => {
                 const batch = batches.find((b) => b.id === s.batchId);
                 const feeSt = s.feesStatus || s.feeStatus || "Pending";
                 return (
-                  <TableRow key={s.id} className="hover:bg-muted/50">
+                  <TableRow key={s._id || s.id} className="hover:bg-muted/50">
                     <TableCell className="font-medium whitespace-nowrap">{s.name}</TableCell>
                     <TableCell className="text-muted-foreground whitespace-nowrap">{s.id}</TableCell>
                     <TableCell className="hidden text-muted-foreground md:table-cell">
@@ -244,7 +249,7 @@ const Students = () => {
                           variant="ghost"
                           size="icon"
                           onClick={() => {
-                            removeStudent(s.id);
+                            deleteStudent(s._id || s.id);
                             toast.success("Student removed successfully!");
                           }}
                           className="h-8 w-8 text-muted-foreground hover:text-destructive"
@@ -307,6 +312,13 @@ const Students = () => {
                   <Input name="email" value={form.email} onChange={handleChange} placeholder="student@example.com" type="email" className={errors.email ? "border-destructive w-full" : "w-full"} />
                   {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
                 </div>
+                {!editingStudentId && (
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-muted-foreground uppercase">Password *</label>
+                    <Input name="password" value={form.password} onChange={handleChange} placeholder="Enter temporary password" type="text" className={errors.password ? "border-destructive w-full" : "w-full"} />
+                    {errors.password && <p className="text-xs text-destructive">{errors.password}</p>}
+                  </div>
+                )}
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-muted-foreground uppercase">Batch *</label>
                   <select

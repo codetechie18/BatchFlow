@@ -10,7 +10,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Pencil, Trash2 } from "lucide-react";
-import { useBatches } from "@/features/batches/BatchContext";
+import { useUsers } from "@/features/users/UserContext";
 
 function StatusBadge({ status }) {
   const variant =
@@ -24,7 +24,7 @@ function StatusBadge({ status }) {
 }
 
 export function StudentTable() {
-  const { allStudents } = useBatches();
+  const { students: allStudents } = useUsers();
   const recentStudents = allStudents.slice(0, 6);
   return (
     <Card className="border-0 shadow-sm">

@@ -93,96 +93,106 @@ export default function BatchDetail() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" onClick={() => navigate("/batches")} className="shrink-0">
-            <ArrowLeft className="h-4 w-4" />
+        <div className="flex items-center gap-4">
+          <Button variant="outline" size="icon" onClick={() => navigate("/batches")} className="shrink-0 bg-white hover:bg-slate-50 border-slate-200 text-slate-700 rounded-full shadow-sm">
+            <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold text-foreground">{batch.name}</h1>
-              <Badge variant="secondary">{batch.classLevel || "N/A"}</Badge>
-              <Badge variant="outline">{batch.course}</Badge>
+            <div className="flex items-center gap-3 flex-wrap mb-1">
+              <h1 className="text-3xl font-extrabold text-slate-800 tracking-tight">{batch.name}</h1>
+              <Badge variant="secondary" className="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200">{batch.classLevel || "N/A"}</Badge>
+              <Badge variant="outline" className="border-indigo-200 text-indigo-700 bg-indigo-50">{batch.course}</Badge>
             </div>
-            <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5" />
+            <p className="text-sm text-slate-500 flex items-center gap-2 font-medium">
+              <Clock className="h-4 w-4 text-slate-400" />
               {batch.timing}
-              <span className="mx-2 font-bold">&middot;</span>
-              Teacher: {batch.teacher?.name || "Unassigned"}
+              <span className="mx-1 text-slate-300">&middot;</span>
+              <span className="flex items-center gap-1.5">
+                Teacher: <span className="text-slate-700 font-semibold">{batch.teacher?.name || "Unassigned"}</span>
+              </span>
             </p>
           </div>
         </div>
-        <Button onClick={() => setIsAddStudentOpen(true)} className="gap-2 shrink-0">
-          <UserPlus className="h-4 w-4" />
+        <Button onClick={() => setIsAddStudentOpen(true)} className="gap-2 shrink-0 shadow-sm font-semibold transition-transform hover:scale-105">
+          <UserPlus className="h-5 w-5" />
           Add Student
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-0 shadow-sm col-span-1 lg:col-span-2 bg-gradient-to-br from-primary/10 to-primary/5">
-          <CardContent className="p-6">
-            <h3 className="font-semibold text-lg text-foreground mb-1">Batch Description</h3>
-            <p className="text-muted-foreground text-sm leading-relaxed">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="border border-slate-100 shadow-sm col-span-1 lg:col-span-2 bg-gradient-to-br from-indigo-50/50 to-white rounded-2xl overflow-hidden relative group">
+          <div className="absolute -right-6 -top-6 w-24 h-24 bg-indigo-100 rounded-full blur-2xl opacity-50 group-hover:opacity-100 transition-opacity"></div>
+          <CardContent className="p-6 relative z-10">
+            <h3 className="font-bold text-lg text-slate-800 mb-2 flex items-center gap-2">
+              <div className="h-2 w-2 rounded-full bg-indigo-500"></div>
+              Batch Description
+            </h3>
+            <p className="text-slate-600 text-sm leading-relaxed">
               {batch.description || "No specific description has been provided for this batch."}
             </p>
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-sm flex items-center justify-center p-6">
-          <div className="text-center">
-            <div className="mx-auto h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mb-3">
-              <Users className="h-6 w-6" />
+        <Card className="border border-slate-100 shadow-sm flex flex-col justify-center p-6 rounded-2xl bg-white hover:shadow-md transition-shadow">
+          <div className="flex items-center gap-4">
+            <div className="h-14 w-14 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600 shadow-sm border border-blue-100 rotate-3">
+              <Users className="h-7 w-7" />
             </div>
-            <p className="text-sm text-muted-foreground font-medium">Enrolled Students</p>
-            <p className="text-3xl font-bold text-foreground">{studentsInBatch.length}</p>
+            <div>
+              <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">Enrolled</p>
+              <p className="text-3xl font-extrabold text-slate-800 mt-1">{studentsInBatch.length}</p>
+            </div>
           </div>
         </Card>
 
-        <Card className="border-0 shadow-sm flex items-center justify-center p-6">
-          <div className="text-center">
-            <div className="mx-auto h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 mb-3">
-              <GraduationCap className="h-6 w-6" />
+        <Card className="border border-slate-100 shadow-sm flex flex-col justify-center p-6 rounded-2xl bg-white hover:shadow-md transition-shadow">
+          <div className="flex items-center gap-4">
+            <div className="h-14 w-14 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600 shadow-sm border border-emerald-100 -rotate-3">
+              <GraduationCap className="h-7 w-7" />
             </div>
-            <p className="text-sm text-muted-foreground font-medium">Avg Attendance</p>
-            <p className="text-3xl font-bold text-foreground">
-              {studentsInBatch.length > 0 
-                ? Math.round(studentsInBatch.reduce((acc, curr) => acc + (curr.attendance || 0), 0) / studentsInBatch.length) 
-                : 0}%
-            </p>
+            <div>
+              <p className="text-xs text-slate-500 font-bold uppercase tracking-widest">Avg Attend</p>
+              <p className="text-3xl font-extrabold text-slate-800 mt-1">
+                {studentsInBatch.length > 0 
+                  ? Math.round(studentsInBatch.reduce((acc, curr) => acc + (curr.attendance || 0), 0) / studentsInBatch.length) 
+                  : 0}%
+              </p>
+            </div>
           </div>
         </Card>
       </div>
 
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-3 border-b border-border/50">
+      <Card className="border-0 shadow-md bg-white rounded-2xl overflow-hidden">
+        <CardHeader className="p-5 border-b border-slate-100 bg-slate-50/50">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <CardTitle className="text-base font-semibold">Students Roster</CardTitle>
-            <div className="flex flex-wrap gap-2">
+            <CardTitle className="text-lg font-bold text-slate-800">Students Roster</CardTitle>
+            <div className="flex flex-wrap gap-3">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <Input
                   placeholder="Search name or ID..."
-                  className="h-9 border-0 bg-secondary/50 pl-9 w-full sm:w-[200px]"
+                  className="h-10 border-slate-200 bg-white pl-10 w-full sm:w-[220px] rounded-xl focus:ring-2 focus:ring-indigo-100 shadow-sm"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
               {/* Filters */}
-              <select className="h-9 px-3 py-1 rounded-md bg-secondary/50 border-0 text-sm focus:ring-2 focus:ring-ring focus:outline-none"
+              <select className="h-10 px-3 py-1 rounded-xl bg-white border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-100 shadow-sm"
                 value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
                 <option value="All">Class</option>
                 {CLASS_OPTIONS.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
-              <select className="h-9 px-3 py-1 rounded-md bg-secondary/50 border-0 text-sm focus:ring-2 focus:ring-ring focus:outline-none"
+              <select className="h-10 px-3 py-1 rounded-xl bg-white border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-100 shadow-sm"
                 value={courseFilter} onChange={(e) => setCourseFilter(e.target.value)}>
                 <option value="All">Course</option>
                 {COURSE_OPTIONS.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
-              <select className="h-9 px-3 py-1 rounded-md bg-secondary/50 border-0 text-sm focus:ring-2 focus:ring-ring focus:outline-none"
+              <select className="h-10 px-3 py-1 rounded-xl bg-white border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-100 shadow-sm"
                 value={feeFilter} onChange={(e) => setFeeFilter(e.target.value)}>
                 <option value="All">Fees</option>
                 {FEE_STATUS_OPTIONS.map(f => <option key={f} value={f}>{f}</option>)}
               </select>
-              <select className="h-9 px-3 py-1 rounded-md bg-secondary/50 border-0 text-sm focus:ring-2 focus:ring-ring focus:outline-none"
+              <select className="h-10 px-3 py-1 rounded-xl bg-white border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-100 shadow-sm"
                 value={attendanceFilter} onChange={(e) => setAttendanceFilter(e.target.value)}>
                 {ATTENDANCE_OPTIONS.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
               </select>
@@ -194,44 +204,49 @@ export default function BatchDetail() {
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow className="hover:bg-transparent bg-muted/30">
-                    <TableHead className="pl-6">Student</TableHead>
-                    <TableHead>Student ID</TableHead>
-                    <TableHead>Class</TableHead>
-                    <TableHead>Course</TableHead>
-                    <TableHead>Attendance</TableHead>
-                    <TableHead>Fees Status</TableHead>
-                    <TableHead className="text-right pr-6">Actions</TableHead>
+                  <TableRow className="hover:bg-transparent bg-slate-50/80 border-b border-slate-100">
+                    <TableHead className="pl-6 text-slate-500 font-semibold h-12">Student</TableHead>
+                    <TableHead className="text-slate-500 font-semibold">Student ID</TableHead>
+                    <TableHead className="text-slate-500 font-semibold">Class</TableHead>
+                    <TableHead className="text-slate-500 font-semibold">Course</TableHead>
+                    <TableHead className="text-slate-500 font-semibold">Attendance</TableHead>
+                    <TableHead className="text-slate-500 font-semibold">Fees Status</TableHead>
+                    <TableHead className="text-right pr-6 text-slate-500 font-semibold">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredStudents.map((s) => (
-                    <TableRow key={s._id} className="hover:bg-muted/30 transition-colors">
-                      <TableCell className="font-medium pl-6">{s.name}</TableCell>
-                      <TableCell className="text-muted-foreground font-mono text-xs">
+                    <TableRow key={s._id} className="hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-0 group">
+                      <TableCell className="font-semibold text-slate-800 pl-6">{s.name}</TableCell>
+                      <TableCell className="text-slate-400 font-mono text-xs">
                         {s._id.slice(-6).toUpperCase()}
                       </TableCell>
-                      <TableCell>{s.classLevel || "N/A"}</TableCell>
-                      <TableCell>{s.course || batch.course}</TableCell>
+                      <TableCell className="text-slate-600 font-medium">{s.classLevel || "N/A"}</TableCell>
+                      <TableCell className="text-slate-600 font-medium">{s.course || batch.course}</TableCell>
                       <TableCell>
-                        <span className={`font-semibold ${(s.attendance || 0) < 75 ? "text-destructive" : "text-emerald-600"}`}>
-                          {s.attendance || 0}%
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <div className="h-1.5 w-16 bg-slate-100 rounded-full overflow-hidden">
+                            <div className={`h-full rounded-full ${(s.attendance || 0) < 75 ? "bg-red-500" : "bg-emerald-500"}`} style={{ width: `${s.attendance || 0}%` }}></div>
+                          </div>
+                          <span className={`text-xs font-bold ${(s.attendance || 0) < 75 ? "text-red-600" : "text-emerald-700"}`}>
+                            {s.attendance || 0}%
+                          </span>
+                        </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={s.feesStatus === "Paid" ? "default" : "secondary"}>
+                        <Badge className="shadow-sm" variant={s.feesStatus === "Paid" ? "default" : "secondary"}>
                           {s.feesStatus || "Pending"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right pr-6">
-                        <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary">
+                        <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-full">
                             <Eye className="h-4 w-4" />
                           </Button>
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                            className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-full"
                             onClick={() => handleRemoveStudent(s._id, s.name)}
                           >
                             <UserMinus className="h-4 w-4" />
@@ -244,10 +259,12 @@ export default function BatchDetail() {
               </Table>
             </div>
           ) : (
-            <div className="py-16 text-center">
-              <Users className="h-12 w-12 text-slate-200 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-foreground">No students found</h3>
-              <p className="text-muted-foreground mt-1 text-sm">
+            <div className="py-20 text-center">
+              <div className="h-16 w-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Users className="h-8 w-8 text-slate-300" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800">No students found</h3>
+              <p className="text-slate-500 mt-1 text-sm max-w-sm mx-auto">
                 Try adjusting your filters or search terms.
               </p>
             </div>

@@ -2,10 +2,10 @@ import { Users, CalendarCheck, DollarSign, AlertCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
 
-import { useBatches } from "@/features/batches/BatchContext";
+import { useUsers } from "@/features/users/UserContext";
 
 export function MetricCards() {
-  const { allStudents } = useBatches();
+  const { students: allStudents } = useUsers();
   
   const metrics = [
     {
@@ -26,7 +26,7 @@ export function MetricCards() {
     },
     {
       title: "Fees Collected",
-      value: "$184,500",
+      value: "₹184,500",
       trend: "+8.3%",
       trendUp: true,
       icon: DollarSign,
@@ -34,7 +34,7 @@ export function MetricCards() {
     },
     {
       title: "Pending Fees",
-      value: "$23,400",
+      value: "₹23,400",
       trend: "-3.2%",
       trendUp: false,
       icon: AlertCircle,

@@ -9,7 +9,10 @@ const AppError = require('../utils/appError');
 
 // 1. ADD NEW USER (Owner adds Teacher/Student)
 exports.addUser = catchAsync(async (req, res, next) => {
-    const { name, email, password, role, phone } = req.body;
+    const { 
+        name, email, password, role, phone,
+        address, subject, classLevel, course, batchId, feesStatus, attendance
+    } = req.body;
 
     // Security: Only Admin can add members
     if (req.user.role !== 'admin') {
@@ -23,7 +26,14 @@ exports.addUser = catchAsync(async (req, res, next) => {
         password,
         phone,
         role, 
-        coachingId: req.user.coachingId 
+        coachingId: req.user.coachingId,
+        address,
+        subject,
+        classLevel,
+        course,
+        batchId: batchId || undefined,
+        feesStatus,
+        attendance
     });
 
     // Password response se hata do
@@ -149,8 +159,22 @@ exports.updateUserAsAdmin = catchAsync(async (req, res, next) => {
     const filteredBody = {
         name: req.body.name,
         email: req.body.email,
-        phone: req.body.phone
+        phone: req.body.phone,
+        address: req.body.address,
+        subject: req.body.subject,
+        classLevel: req.body.classLevel,
+        course: req.body.course,
+        batchId: req.body.batchId,
+        feesStatus: req.body.feesStatus,
+        attendance: req.body.attendance
     };
+    
+    // Remove undefined fields so we don't accidentally overwrite with null
+    Object.keys(filteredBody).forEach(key => {
+        if (filteredBody[key] === undefined) {
+            delete filteredBody[key];
+        }
+    });
 
     const updatedUser = await User.findOneAndUpdate(
         { _id: userId, coachingId: req.user.coachingId },

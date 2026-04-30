@@ -24,6 +24,10 @@ exports.createBatch = catchAsync(async (req, res, next) => {
         days: days || []
     });
 
+    if (teacherId) {
+        await User.findByIdAndUpdate(teacherId, { batchId: newBatch._id });
+    }
+
     res.status(201).json({
         status: 'success',
         data: newBatch // Provider expects this
@@ -58,6 +62,10 @@ exports.enrollStudent = catchAsync(async (req, res, next) => {
         { returnDocument: 'after' }
     );
 
+    if (batch) {
+        await User.findByIdAndUpdate(studentId, { batchId: batch._id });
+    }
+
     res.status(200).json({ status: 'success', data: batch });
 });
 
@@ -69,6 +77,11 @@ exports.updateBatch = catchAsync(async (req, res, next) => {
     );
 
     if (!updatedBatch) return next(new AppError('Batch not found.', 404));
+
+    if (req.body.teacherId) {
+        // Also update the teacher's batchId
+        await User.findByIdAndUpdate(req.body.teacherId, { batchId: updatedBatch._id });
+    }
 
     res.status(200).json({ status: 'success', data: updatedBatch });
 });
@@ -101,6 +114,8 @@ exports.removeStudentFromBatch = catchAsync(async (req, res, next) => {
     if (!batch) {
         return next(new AppError('Batch not found.', 404));
     }
+
+    await User.findByIdAndUpdate(studentId, { $unset: { batchId: "" } });
 
     res.status(200).json({ status: 'success', message: 'Student removed from batch.', data: batch });
 });

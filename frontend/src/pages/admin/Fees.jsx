@@ -145,13 +145,13 @@ const Fees = () => {
           },
           {
             title: "Collected",
-            value: "$184,500",
+            value: "₹184,500",
             icon: TrendingUp,
             color: "bg-success/10 text-success",
           },
           {
             title: "Pending",
-            value: "$23,400",
+            value: "₹23,400",
             icon: Clock,
             color: "bg-warning/10 text-warning",
           },

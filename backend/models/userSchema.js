@@ -30,7 +30,20 @@ const userSchema = new mongoose.Schema({
         lowercase: true // Taaki 'Admin' ya 'ADMIN' bhi 'admin' ban jaye
     },
     coachingId: { type: mongoose.Schema.Types.ObjectId, ref: 'Coaching' },
-    isActive: { type: Boolean, default: true }
+    isActive: { type: Boolean, default: true },
+    
+    // Role-specific and additional fields
+    address: { type: String },
+    subject: { type: String }, // For teachers
+    classLevel: { type: String }, // For students
+    course: { type: String }, // For students
+    batchId: { type: mongoose.Schema.Types.ObjectId, ref: 'Batch' },
+    feesStatus: { 
+        type: String, 
+        enum: ['Paid', 'Pending', 'Overdue'], 
+        default: 'Pending' 
+    },
+    attendance: { type: Number, default: 100 }
 }, { timestamps: true });
 
 // Hashing Password
