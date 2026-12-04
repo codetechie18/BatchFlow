@@ -1,10 +1,11 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { GraduationCap } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import API from "@/components/api/axios";
 
 export default function Login() {
   const { login } = useAuth();
@@ -12,7 +13,7 @@ export default function Login() {
   const [formData, setFormData] = useState({ idOrEmail: "", password: "" });
   const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
@@ -21,15 +22,23 @@ export default function Login() {
       return;
     }
 
-    const { success, user, message } = login(formData.idOrEmail, formData.password);
-    
-    if (success) {
+    try {
+      const response = await API.post('/auth/login', {
+        email: formData.idOrEmail,
+        password: formData.password
+      });
+
+      const { token, data: user } = response.data;
+      
+      login(user, token);
+      
       if (user.role === "admin") navigate("/");
       else if (user.role === "teacher") navigate("/teacher/dashboard");
       else if (user.role === "student") navigate("/student/dashboard");
-      else navigate("/student-portal"); // Default generic redirect fallback
-    } else {
-      setError(message || "Invalid credentials.");
+      else navigate("/student-portal"); 
+      
+    } catch (err) {
+      setError(err.response?.data?.message || "Invalid credentials or server error.");
     }
   };
 
@@ -66,7 +75,7 @@ export default function Login() {
               <label className="text-xs font-semibold uppercase text-muted-foreground ml-1">Password</label>
               <Input 
                 type="password" 
-                placeholder="ΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇó" 
+                placeholder="Enter Your Password" 
                 className="h-11 rounded-xl bg-background border-input"
                 value={formData.password}
                 onChange={e => setFormData({ ...formData, password: e.target.value })}
@@ -77,11 +86,6 @@ export default function Login() {
                Sign In
             </Button>
           </form>
-
-          <div className="mt-8 pt-4 border-t border-border flex flex-col items-center text-xs text-muted-foreground">
-             <p>Admin Login: admin / admin</p>
-             <p>Or use credentials from User Management</p>
-          </div>
         </CardContent>
       </Card>
     </div>

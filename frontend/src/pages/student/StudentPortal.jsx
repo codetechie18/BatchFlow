@@ -188,3 +188,6 @@ export default function StudentPortal() {
     </div>
   );
 }
+
+
+// git commit issues fixed
